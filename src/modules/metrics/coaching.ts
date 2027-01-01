@@ -5,7 +5,7 @@ export interface CoachingInsight {
   detail: string;
 }
 
-function matchesConfig(a: TestSession, b: TestSession): boolean {
+export function matchesConfig(a: TestSession, b: TestSession): boolean {
   if (a.config.mode !== b.config.mode) return false;
   if (a.config.mode === 'time' && a.config.timeSeconds !== b.config.timeSeconds) return false;
   if (a.config.mode === 'words' && a.config.wordCount !== b.config.wordCount) return false;
@@ -14,14 +14,6 @@ function matchesConfig(a: TestSession, b: TestSession): boolean {
     a.config.punctuationEnabled === b.config.punctuationEnabled &&
     a.config.numbersEnabled === b.config.numbersEnabled
   );
-}
-
-export function deriveBaseline(current: TestSession, recent: TestSession[]): number | undefined {
-  const comparable = recent.filter(
-    (test) => test.testDate !== current.testDate && matchesConfig(test, current),
-  );
-  if (comparable.length < 2) return undefined;
-  return Math.round(comparable.reduce((sum, test) => sum + test.wpm, 0) / comparable.length);
 }
 
 export function deriveCoachingInsight(test: TestSession): CoachingInsight {
@@ -41,12 +33,12 @@ export function deriveCoachingInsight(test: TestSession): CoachingInsight {
     };
   }
 
-  const weakKey = Object.entries(test.letterAccuracy)
-    .filter(([, metrics]) => metrics.total >= 8)
-    .map(([key, metrics]) => ({
+  const weakKey = Object.entries(test.insights.keys)
+    .filter(([, { attempts }]) => attempts >= 8)
+    .map(([key, { correct, attempts }]) => ({
       key,
-      ...metrics,
-      accuracy: Math.round((metrics.correct / metrics.total) * 100),
+      total: attempts,
+      accuracy: Math.round((correct / attempts) * 100),
     }))
     .filter((metrics) => metrics.accuracy < 92)
     .sort((a, b) => a.accuracy - b.accuracy || b.total - a.total)[0];

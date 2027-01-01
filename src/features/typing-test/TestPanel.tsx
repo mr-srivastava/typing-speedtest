@@ -8,6 +8,7 @@ import {
   type TestConfig,
 } from '@/modules/typing-test';
 import { cn } from '@/shared/lib/cn';
+import { EmptyTypeTray } from '@/shared/ui/illustrations';
 import { useTypingTestActions, useTypingTestState } from './typing-test-react';
 
 interface TestPanelProps {
@@ -50,14 +51,20 @@ const TestPanel: React.FC<TestPanelProps> = ({
         accuracy={calculateCharacterAccuracy(analytics.correctChars, analytics.typedChars)}
         correctWords={state.correctWordCount}
       />
-      <TypingSurface
-        referenceText={state.referenceText}
-        input={state.input}
-        onInputChange={setInput}
-        readOnly={finished || state.phase === 'loading' || state.phase === 'error'}
-        focusKey={state.referenceText}
-        className="mt-2"
-      />
+      {state.phase === 'error' ? (
+        <div className="mt-2 flex h-48 items-center justify-center">
+          <EmptyTypeTray className="w-72" />
+        </div>
+      ) : (
+        <TypingSurface
+          referenceText={state.referenceText}
+          input={state.input}
+          onInputChange={setInput}
+          readOnly={finished || state.phase === 'loading'}
+          focusKey={state.referenceText}
+          className="mt-2"
+        />
+      )}
     </div>
   );
 };

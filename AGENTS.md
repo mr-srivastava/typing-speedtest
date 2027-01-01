@@ -40,9 +40,9 @@ the `md` breakpoint and above unless the user explicitly changes that product
 decision.
 
 - Below `md`, `TestScreen` renders `MobileDesktopNotice` instead of the
-  interactive test surface and detailed metrics.
-- Mobile may show only the compact local progress summary: WPM average,
-  accuracy, and completed-test count.
+  interactive test surface.
+- Mobile shows the progress saved on that device as the WPM and accuracy cards.
+  It does not show the test, its settings, or per-key detail.
 - Don't autofocus the hidden typing input on mobile. `TypingSurface` checks
   that its input is visible before it moves focus, which prevents the software
   keyboard from opening.
@@ -61,8 +61,12 @@ The test itself is a state machine, not ad-hoc React state:
 ### Session & metrics
 
 - `src/modules/session/` persists the last test and cumulative stats. `session-provider.tsx` + `use-session.ts` expose `useSession()`; storage sits behind an adapter interface (`adapters/local-storage.ts`, `adapters/in-memory.ts` for tests).
-- `src/modules/metrics/build-test-session.ts` converts a finished typing-test snapshot into the session record. `resolve-display.ts` decides live-vs-cumulative metrics display policy.
-- `src/features/metrics/` renders these as `MetricsModal`/`MetricsDisplay`/charts (Recharts-based, lazy-loaded via `next/dynamic` in `TestScreen.tsx` since the modal isn't needed on first paint).
+- `src/modules/metrics/build-test-session.ts` converts a finished typing-test snapshot into the session record. `scores.ts` compares numbers with the user's own average (good / fair / low, neutral until 3 earlier tests).
+- `src/features/metrics/` renders results and stats in the page (`StatsPanel`, lazy-loaded via `next/dynamic` in `TestScreen.tsx`). Charts are bklit area charts, vendored in `src/shared/ui/charts/` and left out of lint.
+
+### Colors and drawings
+
+The violet brand color (`primary`) never judges a number; `good`, `fair` and `low` only do that (and `low` marks errors). `src/shared/ui/illustrations/` holds static SVG drawings colored by the theme.
 
 ### Word lists / reference text
 

@@ -59,16 +59,9 @@
   --color-card: hsl(var(--card));
   --color-card-foreground: hsl(var(--card-foreground));
 
-  --color-success: hsl(var(--success));
-  --color-warning: hsl(var(--warning));
-  --color-danger: hsl(var(--danger));
-  --color-on-status: hsl(var(--on-status));
-
-  --color-chart-1: hsl(var(--chart-1));
-  --color-chart-2: hsl(var(--chart-2));
-  --color-chart-3: hsl(var(--chart-3));
-  --color-chart-4: hsl(var(--chart-4));
-  --color-chart-5: hsl(var(--chart-5));
+  --color-good: hsl(var(--good));
+  --color-fair: hsl(var(--fair));
+  --color-low: hsl(var(--low));
 
   /* Radius */
   --radius-lg: var(--radius);
@@ -80,6 +73,14 @@
   --duration-ui: 200ms;
   --duration-modal: 250ms;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  --animate-caret-blink: caret-blink 1s step-end infinite;
+
+  @keyframes caret-blink {
+    50% {
+      opacity: 0;
+    }
+  }
 
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
@@ -122,11 +123,21 @@
     --popover: 222 14% 99%;
     --popover-foreground: 222 18% 16%;
 
-    /* Brand */
-    --brand: 32 90% 32%;
+    /* Brand never judges a number; good, fair and low only judge numbers. Same in both themes. */
+    --brand: 247 81% 68%;
     --primary: var(--brand);
     --primary-foreground: 0 0% 100%;
     --ring: var(--brand);
+    --good: 149 67% 37%;
+    --fair: 37 97% 39%;
+    --low: 358 71% 58%;
+    --destructive: var(--low);
+    --destructive-foreground: 0 0% 98%;
+
+    /* Names the bklit charts read */
+    --chart-background: hsl(var(--popover));
+    --chart-foreground: hsl(var(--foreground));
+    --chart-line-primary: hsl(var(--brand));
 
     /* Subtle surfaces (secondary / muted / accent share one value) */
     --subtle: 220 12% 93%;
@@ -137,24 +148,9 @@
     --accent: var(--subtle);
     --accent-foreground: 222 47% 11%;
 
-    /* Status */
-    --success: 150 48% 35%;
-    --warning: 36 95% 31%;
-    --danger: 0 72% 45%;
-    --destructive: var(--danger);
-    --destructive-foreground: 0 0% 98%;
-    --on-status: 0 0% 100%;
-
     /* Borders / Inputs */
     --border: 220 11% 84%;
     --input: 220 11% 84%;
-
-    /* Charts */
-    --chart-1: 142 70% 35%;
-    --chart-2: 199 89% 48%;
-    --chart-3: 262 83% 58%;
-    --chart-4: 17 88% 61%;
-    --chart-5: 210 80% 50%;
 
     /* Radius */
     --radius: 0.75rem;
@@ -170,15 +166,10 @@
   .dark {
     --background: 225 13% 10%;
     --foreground: 215 15% 84%;
-    --card: 225 13% 12%;
+    --card: 225 13% 14%;
     --card-foreground: 215 15% 84%;
     --popover: 225 13% 14%;
     --popover-foreground: 215 15% 84%;
-
-    --brand: 38 92% 57%;
-    --primary: var(--brand);
-    --primary-foreground: 225 13% 10%;
-    --ring: var(--brand);
 
     --subtle: 225 10% 17%;
     --secondary: var(--subtle);
@@ -188,21 +179,8 @@
     --accent: var(--subtle);
     --accent-foreground: 0 0% 98%;
 
-    --success: 153 48% 49%;
-    --warning: 40 95% 50%;
-    --danger: 0 72% 62%;
-    --destructive: var(--danger);
-    --destructive-foreground: 0 0% 98%;
-    --on-status: 225 13% 10%;
-
     --border: 225 10% 23%;
     --input: 225 10% 23%;
-
-    --chart-1: 142 70% 40%;
-    --chart-2: 199 89% 50%;
-    --chart-3: 262 83% 60%;
-    --chart-4: 17 88% 63%;
-    --chart-5: 210 80% 55%;
 
     --radius: 0.75rem;
 

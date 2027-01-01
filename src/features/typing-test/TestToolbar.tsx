@@ -73,13 +73,13 @@ const TestToolbar: React.FC<TestToolbarProps> = ({
         aria-live="polite"
       >
         {hasLoadError ? (
-          <span className="text-destructive text-center truncate">
+          <span className="text-low text-center truncate">
             Unable to load text — restart to try again
           </span>
         ) : started ? (
           <>
             <span className="tabular-nums">
-              <span className="font-semibold text-primary">{wpm}</span>
+              <span className="font-semibold">{wpm}</span>
               <span className="text-muted-foreground ml-1">WPM</span>
             </span>
             <span className="text-muted-foreground hidden sm:inline">•</span>

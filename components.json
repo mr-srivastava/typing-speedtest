@@ -13,5 +13,8 @@
   "aliases": {
     "components": "@/shared/ui",
     "utils": "@/shared/lib/cn"
+  },
+  "registries": {
+    "@bklit": "https://ui.bklit.com/r/{name}.json"
   }
 }

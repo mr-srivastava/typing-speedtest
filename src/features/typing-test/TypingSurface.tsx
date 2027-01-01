@@ -12,6 +12,7 @@ import {
 } from '@/features/typing-test/typing-surface-utils';
 import { getAccuracyColorClass } from '@/shared/layout/theme-display-utils';
 import { cn } from '@/shared/lib/cn';
+import { WakingKeyboard } from '@/shared/ui/illustrations';
 import { motion as motionTokens, size } from '@/shared/lib/tokens';
 
 interface TypingSurfaceProps {
@@ -28,6 +29,8 @@ interface ReferenceSpanProps {
   index: number;
   typedText: string;
   isCurrentWord: boolean;
+  /** Position of the cursor within this span, if it is here. */
+  caretOffset?: number;
   setSpanRef: (index: number, element: HTMLSpanElement | null) => void;
 }
 
@@ -40,6 +43,7 @@ const ReferenceSpan = React.memo(function ReferenceSpan({
   index,
   typedText,
   isCurrentWord,
+  caretOffset,
   setSpanRef,
 }: ReferenceSpanProps) {
   return (
@@ -59,8 +63,11 @@ const ReferenceSpan = React.memo(function ReferenceSpan({
         return (
           <span
             key={span.startIndex + charIndex}
-            className={cn(motionTokens.transitionColors, className)}
+            className={cn('relative', motionTokens.transitionColors, className)}
           >
+            {charIndex === caretOffset ? (
+              <span className="absolute inset-y-0 -left-px w-0.5 animate-caret-blink bg-primary" />
+            ) : null}
             {char}
           </span>
         );
@@ -171,15 +178,27 @@ const TypingSurface: React.FC<TypingSurfaceProps> = ({
       : undefined;
 
   const showFocusHint = !isFocused && !readOnly;
+  const showCaret = isFocused && !readOnly;
+
+  // The drawn cursor is always at the end of the input, so typing must happen there too.
+  const keepCursorAtEnd = (e: React.SyntheticEvent<HTMLTextAreaElement>) => {
+    const { selectionStart, selectionEnd, value } = e.currentTarget;
+    if (selectionStart === selectionEnd && selectionStart !== value.length) {
+      e.currentTarget.setSelectionRange(value.length, value.length);
+    }
+  };
 
   return (
     <div className={cn('relative', className)}>
       {showFocusHint ? (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-          <p className="flex items-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm text-foreground shadow-sm">
-            <CursorArrowIcon className="h-4 w-4 text-primary" aria-hidden />
-            Click here or start typing to continue
-          </p>
+          <div className="flex flex-col items-center gap-2 rounded-lg bg-popover px-8 pt-3 pb-4 [--figure-ground:hsl(var(--popover))]">
+            <WakingKeyboard className="w-52" />
+            <p className="flex items-center gap-2 text-sm text-foreground">
+              <CursorArrowIcon className="h-4 w-4 text-primary" aria-hidden />
+              Click here or start typing to continue
+            </p>
+          </div>
         </div>
       ) : null}
       <div
@@ -209,6 +228,13 @@ const TypingSurface: React.FC<TypingSurfaceProps> = ({
                 index={spanIndex}
                 typedText={input.slice(span.startIndex, span.startIndex + span.text.length)}
                 isCurrentWord={!span.isWhitespace && spanIndex === currentSpanIndex}
+                caretOffset={
+                  showCaret &&
+                  cursorIndex >= span.startIndex &&
+                  cursorIndex < span.startIndex + span.text.length
+                    ? cursorIndex - span.startIndex
+                    : undefined
+                }
                 setSpanRef={setSpanRef}
               />
             ))}
@@ -222,6 +248,7 @@ const TypingSurface: React.FC<TypingSurfaceProps> = ({
         onChange={(e) => onInputChange(e.target.value)}
         readOnly={readOnly}
         onPaste={handlePaste}
+        onSelect={keepCursorAtEnd}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
         spellCheck={false}
@@ -231,7 +258,7 @@ const TypingSurface: React.FC<TypingSurfaceProps> = ({
         aria-label="Typing area"
         className={cn(
           'absolute inset-0 h-full w-full resize-none overflow-hidden border-0 bg-transparent',
-          'typing-face text-transparent caret-primary',
+          'typing-face text-transparent caret-transparent',
           'focus:outline-none focus-visible:ring-0',
           typingSurfaceTypography,
           typingSurfacePadding,

@@ -1,70 +1,38 @@
 import React from 'react';
-import type { OverallMetricsData } from '@/features/metrics/metrics-display-utils';
-import { themeColorClasses } from '@/shared/lib/theme';
+import { Laptop } from '@/shared/ui/illustrations';
 import { cn } from '@/shared/lib/cn';
 
 interface MobileDesktopNoticeProps {
   isReady: boolean;
-  overallMetrics: OverallMetricsData | null;
-  className?: string;
+  /** The user's stats; empty when no test has been saved on this device. */
+  children: React.ReactNode;
 }
 
-/** A non-interactive continuation of the desktop composition for touch-only screens. */
-const MobileDesktopNotice: React.FC<MobileDesktopNoticeProps> = ({
-  isReady,
-  overallMetrics,
-  className = '',
-}) => {
-  const showStats = isReady && overallMetrics;
-
+/** Touch-only screens cannot take the test, so they show progress instead. */
+const MobileDesktopNotice: React.FC<MobileDesktopNoticeProps> = ({ isReady, children }) => {
   return (
     <section
-      className={cn('flex w-full max-w-3xl flex-col items-center px-6 pt-9 text-center', className)}
+      className={cn(
+        'mx-auto flex w-full max-w-md flex-col items-center gap-3 px-6 pb-8',
+        children ? 'pt-5' : 'pt-16',
+      )}
       aria-labelledby="desktop-only-heading"
     >
-      <p className="typing-face text-[10px] font-medium tracking-[0.22em] text-muted-foreground uppercase">
-        a quiet place to practice
-      </p>
-      <h1 id="desktop-only-heading" className="mt-2 text-xl font-semibold tracking-tight">
-        Type with <span className={themeColorClasses.primary}>intention.</span>
+      <Laptop className={children ? 'w-36' : 'w-56'} />
+      <h1 id="desktop-only-heading" className="text-xl font-semibold tracking-tight">
+        Take the test on a laptop
       </h1>
-      <p className="mt-3 max-w-xs text-sm leading-6 text-muted-foreground">
-        Typing tests are available on desktop and laptop keyboards.
-      </p>
-
-      <div className="mt-8 w-full max-w-sm border-t border-border/70 pt-5">
-        <p className="typing-face text-[10px] font-medium tracking-[0.18em] text-muted-foreground uppercase">
-          overall
+      <p className="text-sm text-muted-foreground">It needs a real keyboard.</p>
+      {children ? (
+        <div className="mt-3 flex w-full flex-col gap-3">
+          <h2 className="text-sm font-semibold">Your stats</h2>
+          {children}
+        </div>
+      ) : isReady ? (
+        <p className="mt-3 w-full rounded-lg bg-popover px-4.5 py-4 text-center text-sm leading-6 text-muted-foreground">
+          No tests on this device yet. Your stats appear here after your first one.
         </p>
-        {showStats ? (
-          <>
-            <div className="mt-4 grid grid-cols-2 divide-x divide-border/70">
-              <div className="px-3">
-                <p className="typing-face text-xl font-semibold text-primary">
-                  {overallMetrics.wpm}
-                </p>
-                <p className="mt-1 text-[10px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
-                  wpm average
-                </p>
-              </div>
-              <div className="px-3">
-                <p className="typing-face text-xl font-semibold">{overallMetrics.accuracy}%</p>
-                <p className="mt-1 text-[10px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
-                  accuracy
-                </p>
-              </div>
-            </div>
-            <p className="mt-4 text-xs text-muted-foreground">
-              {overallMetrics.totalTests} test{overallMetrics.totalTests === 1 ? '' : 's'} completed
-              on this device
-            </p>
-          </>
-        ) : (
-          <p className="mt-3 text-sm text-muted-foreground">
-            No completed tests on this device yet.
-          </p>
-        )}
-      </div>
+      ) : null}
     </section>
   );
 };

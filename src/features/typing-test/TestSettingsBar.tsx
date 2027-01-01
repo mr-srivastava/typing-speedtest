@@ -49,7 +49,10 @@ function ToggleButton({ active, disabled, onClick, icon: Icon, children }: Toggl
       aria-pressed={active}
       className={cn(
         'gap-1.5 font-normal hover:bg-transparent',
-        active ? 'text-primary hover:text-primary' : 'text-muted-foreground hover:text-foreground',
+        'rounded-none border-b-2',
+        active
+          ? 'border-primary text-foreground'
+          : 'border-transparent text-muted-foreground hover:text-foreground',
       )}
     >
       <Icon className="h-3.5 w-3.5" />
@@ -76,10 +79,10 @@ function TabItem({ active, disabled, onClick, icon: Icon, children }: TabItemPro
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'gap-1.5 font-normal hover:bg-transparent',
+        'gap-1.5 rounded-none border-b-2 font-normal hover:bg-transparent',
         active
-          ? 'font-semibold text-primary hover:text-primary'
-          : 'text-muted-foreground hover:text-foreground',
+          ? 'border-primary font-semibold text-foreground'
+          : 'border-transparent text-muted-foreground hover:text-foreground',
       )}
     >
       {Icon ? <Icon className="h-3.5 w-3.5" /> : null}
