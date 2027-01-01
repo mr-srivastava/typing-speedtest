@@ -1,62 +1,30 @@
 'use client';
 
-import * as React from 'react';
+import { MoonIcon, SunIcon } from '@radix-ui/react-icons';
 import { useTheme } from 'next-themes';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/lib/cn';
-import { DEFAULT_THEME, getThemeOption, THEME_OPTIONS } from '@/shared/lib/theme-config';
 import { size } from '@/shared/lib/tokens';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '@/shared/ui/dropdown-menu';
 
-interface ThemeToggleProps {
-  className?: string;
-}
-
-const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '' }) => {
-  const { theme, setTheme } = useTheme();
-  const lightThemeOption = getThemeOption('light');
-  const darkThemeOption = getThemeOption('dark');
+/** Follows the system theme until the user picks light or dark. */
+export default function ThemeToggle({ className }: { className?: string }) {
+  const { resolvedTheme, setTheme } = useTheme();
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="outline"
-          size="icon"
-          className={cn('relative', className)}
-          aria-label="Change theme"
-          suppressHydrationWarning
-        >
-          <lightThemeOption.icon
-            className={`${size.icon} opacity-100 transition-opacity duration-ui ease-out dark:opacity-0`}
-          />
-          <darkThemeOption.icon
-            className={`absolute ${size.icon} opacity-0 transition-opacity duration-ui ease-out dark:opacity-100`}
-          />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuRadioGroup
-          value={theme ?? DEFAULT_THEME}
-          onValueChange={setTheme}
-          suppressHydrationWarning
-        >
-          {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
-            <DropdownMenuRadioItem key={value} value={value} className="gap-2">
-              <Icon className={size.icon} />
-              {label}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Button
+      variant="outline"
+      size="icon"
+      onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+      className={cn('relative', className)}
+      // The server cannot know the theme, so the label does not name it.
+      aria-label="Toggle light or dark theme"
+    >
+      <SunIcon
+        className={`${size.icon} opacity-100 transition-opacity duration-ui ease-out dark:opacity-0`}
+      />
+      <MoonIcon
+        className={`absolute ${size.icon} opacity-0 transition-opacity duration-ui ease-out dark:opacity-100`}
+      />
+    </Button>
   );
-};
-
-export default ThemeToggle;
+}
