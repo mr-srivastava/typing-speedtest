@@ -13,12 +13,22 @@ describe('typing-test scoring', () => {
   });
 
   it('uses a one-second floor for active time and word tests', () => {
-    expect(resolveTestElapsedSeconds({ mode: 'time', timerDuration: 60, timerRemaining: 60 })).toBe(
-      1,
-    );
-    expect(resolveTestElapsedSeconds({ mode: 'time', timerDuration: 60, timerRemaining: 10 })).toBe(
-      50,
-    );
+    expect(
+      resolveTestElapsedSeconds({
+        mode: 'time',
+        elapsedSeconds: 0,
+        timerDuration: 60,
+        timerRemaining: 60,
+      }),
+    ).toBe(1);
+    expect(
+      resolveTestElapsedSeconds({
+        mode: 'time',
+        elapsedSeconds: 50,
+        timerDuration: 60,
+        timerRemaining: 10,
+      }),
+    ).toBe(50);
     expect(resolveTestElapsedSeconds({ mode: 'words', elapsedSeconds: 0 })).toBe(1);
   });
 

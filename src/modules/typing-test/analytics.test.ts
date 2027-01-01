@@ -10,6 +10,7 @@ function timeState(): Extract<TypingTestState, { mode: 'time' }> {
     phase: 'active',
     config: DEFAULT_TEST_CONFIG,
     mode: 'time',
+    elapsedSeconds: 30,
     timerRemaining: 30,
     timerDuration: 60,
     referenceText: 'hello world',
@@ -18,7 +19,6 @@ function timeState(): Extract<TypingTestState, { mode: 'time' }> {
     totalWordCount: 1,
     correctChars: 5,
     typedChars: 5,
-    letterAccuracy: {},
     eventLog: [],
     testStartTime: 0,
     snapshot: null,
@@ -48,11 +48,9 @@ describe('deriveLiveTypingAnalytics', () => {
           totalWordCount: 1,
           correctChars: 5,
           typedChars: 5,
-          letterAccuracy: {},
           eventLog: [],
           wpmSeries: [{ second: 1, wpm: 60, rawWpm: 60 }],
           consistency: 92,
-          burst: 75,
         };
         return { ...snapshot, result: buildTypingTestResult(snapshot) };
       })(),

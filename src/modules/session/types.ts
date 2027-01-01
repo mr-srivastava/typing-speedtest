@@ -1,101 +1,19 @@
-import type { LetterMetrics, TestConfig, TypingTestResult } from '@/modules/typing-test';
+import type { z } from 'zod';
+import type { sessionSchema, totalsSchema } from './schema';
 
-export type { LetterMetrics } from '@/modules/typing-test';
+export type CumulativeStats = z.infer<typeof totalsSchema>;
 
-/** Exact per-character/word counters, aggregated across every contributing test. */
-export interface ExactCounters {
-  totalCorrectChars: number;
-  totalTypedChars: number;
-  totalBackspaces: number;
-  exactDurationSeconds: number;
-  exactCorrectWords: number;
-  exactCompletedWords: number;
-  exactTestCount: number;
-}
+/** A saved test: the scored result, the config it was taken with and compact telemetry. */
+export type TestSession = z.infer<typeof sessionSchema>;
 
-export interface CumulativeStats {
-  totalTests: number;
-  totalWordsTyped: number;
-  totalTimeSpent: number; // in seconds
-  totalCorrectWords: number; // for weighted accuracy calculation
-  weightedWPM: number;
-  weightedRawWPM: number;
-  weightedAccuracy: number;
-  weightedConsistency: number;
-  weightedBurst: number;
-  letterStats: Record<string, LetterMetrics>; // aggregated across all tests
-  firstTestDate: string;
-  lastTestDate: string;
-  exact: ExactCounters;
-}
-
-export interface TestCounters {
-  correctChars: number;
-  typedChars: number;
-  backspaces: number;
-  correctWords: number;
-  completedWords: number;
-}
-
-export interface TypingErrorPair {
-  expected: string;
-  typed: string;
-  count: number;
-}
-
-export interface KeyTelemetry {
-  attempts: number;
-  correct: number;
-  errorPairs: TypingErrorPair[];
-}
-
-export interface PaceBucket {
-  second: number;
-  typedChars: number;
-  correctChars: number;
-  backspaces: number;
-  rawWpm: number;
-  adjustedWpm: number;
-}
-
-export interface PauseTelemetry {
-  longestPauseMs: number;
-  pausesOver500ms: number;
-  earlyAverageWpm: number;
-  middleAverageWpm: number;
-  finalAverageWpm: number;
-}
-
-export interface CorrectionCluster {
-  startSecond: number;
-  endSecond: number;
-  count: number;
-}
-
-export interface TestInsights {
-  correctionCount: number;
-  errorPairs: TypingErrorPair[];
-  pace: PaceBucket[];
-  keys: Record<string, KeyTelemetry>;
-  pauses: PauseTelemetry;
-  correctionClusters: CorrectionCluster[];
-}
-
-export type SavedTestConfig = Pick<
-  TestConfig,
-  'mode' | 'timeSeconds' | 'wordCount' | 'language' | 'punctuationEnabled' | 'numbersEnabled'
->;
-
-/** A persisted test: the scored result plus the canonical config and compact telemetry it was recorded with. */
-export type TestSession = TypingTestResult & {
-  testDate: string;
-  config: SavedTestConfig;
-  counters: TestCounters;
-  insights: TestInsights;
-};
+export type SavedTestConfig = TestSession['config'];
+export type TestCounters = TestSession['counters'];
+export type TestInsights = TestSession['insights'];
+export type KeyTelemetry = TestInsights['keys'][string];
+export type TypingErrorPair = TestInsights['errorPairs'][number];
+export type PaceBucket = TestInsights['pace'][number];
 
 export interface EnhancedStoredData {
-  lastSession: TestSession;
   cumulative: CumulativeStats;
   /** Most recent compact test records, newest first. */
   recentSessions: TestSession[];

@@ -1,12 +1,13 @@
 import type { TestSession } from '@/modules/session/types';
 import type { TestConfig, TypingTestFinishedSnapshot } from '@/modules/typing-test';
+import { capChartPoints } from '@/modules/session/cap-chart-points';
 import { deriveTestInsights } from './session-insights';
 
 export function buildTestSession(
   snapshot: TypingTestFinishedSnapshot,
   config: TestConfig,
 ): TestSession {
-  return {
+  return capChartPoints({
     ...snapshot.result,
     testDate: new Date().toISOString(),
     config: { ...config },
@@ -18,5 +19,5 @@ export function buildTestSession(
       completedWords: snapshot.totalWordCount,
     },
     insights: deriveTestInsights(snapshot.eventLog, snapshot.wpmSeries),
-  };
+  });
 }

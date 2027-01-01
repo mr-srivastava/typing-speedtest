@@ -12,10 +12,14 @@ export interface TestConfig {
   language: LanguageCode;
 }
 
-/** Time mode counts down. Word mode counts up. */
-export type TestTiming =
+/**
+ * `elapsedSeconds` is the exact time since the first key. Time mode also counts down in whole
+ * seconds.
+ */
+export type TestTiming = { elapsedSeconds: number } & (
   | { mode: 'time'; timerRemaining: number; timerDuration: number }
-  | { mode: 'words'; elapsedSeconds: number };
+  | { mode: 'words' }
+);
 
 export const TIME_PRESETS = [15, 30, 60, 120] as const;
 export const WORD_COUNT_PRESETS = [10, 25, 50, 100] as const;

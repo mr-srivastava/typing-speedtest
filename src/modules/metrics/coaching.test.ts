@@ -25,14 +25,7 @@ const emptyInsights = {
   errorPairs: [],
   pace: [],
   keys: {},
-  pauses: {
-    longestPauseMs: 0,
-    pausesOver500ms: 0,
-    earlyAverageWpm: 0,
-    middleAverageWpm: 0,
-    finalAverageWpm: 0,
-  },
-  correctionClusters: [],
+  pauses: { earlyAverageWpm: 0, finalAverageWpm: 0 },
 };
 
 function test(wpm: number, date: string, overrides: Partial<TestSession> = {}): TestSession {
@@ -40,15 +33,9 @@ function test(wpm: number, date: string, overrides: Partial<TestSession> = {}): 
   return {
     wpm,
     rawWpm,
-    accuracy: 95,
     testDate: date,
     testDuration: 60,
-    wordsTyped: 20,
-    correctWords: 19,
-    letterAccuracy: { r: { correct: 7, total: 10 } },
-    mode: 'time',
     consistency: 80,
-    burst: 90,
     wpmSeries: [],
     config,
     counters: {
@@ -68,7 +55,6 @@ describe('coaching', () => {
     // The user typed W where R was expected: R is the weak key, not W.
     const current = test(70, '2026-01-03T00:00:00.000Z', {
       rawWpm: 70,
-      letterAccuracy: { w: { correct: 7, total: 10 } },
       insights: { ...emptyInsights, keys: { r: { attempts: 10, correct: 7, errorPairs: [] } } },
     });
     expect(deriveCoachingInsight(current).title).toBe('Focus on R');
@@ -109,8 +95,8 @@ describe('scores', () => {
 
   it('builds running accuracy and ranks common mistakes', () => {
     const pace = [
-      { second: 1, typedChars: 4, correctChars: 4, backspaces: 0, rawWpm: 48, adjustedWpm: 48 },
-      { second: 2, typedChars: 4, correctChars: 2, backspaces: 0, rawWpm: 48, adjustedWpm: 36 },
+      { second: 1, typedChars: 4, correctChars: 4 },
+      { second: 2, typedChars: 4, correctChars: 2 },
     ];
     const current = test(70, '2026-01-03T00:00:00.000Z', {
       insights: { ...emptyInsights, pace, errorPairs: [{ expected: 'r', typed: 'e', count: 2 }] },

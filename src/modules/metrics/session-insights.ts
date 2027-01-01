@@ -6,19 +6,13 @@ function createPaceBuckets(log: TypingEventLog, series: WpmSeriesPoint[]): PaceB
     second: point.second,
     typedChars: 0,
     correctChars: 0,
-    backspaces: 0,
-    rawWpm: point.rawWpm,
-    adjustedWpm: point.wpm,
   }));
   for (const event of log) {
     const second = Math.max(0, Math.ceil(event.t / 1000) - 1);
     const bucket = buckets[Math.min(second, buckets.length - 1)];
-    if (!bucket) continue;
-    if (event.type === 'backspace') bucket.backspaces++;
-    else {
-      bucket.typedChars++;
-      if (event.correct) bucket.correctChars++;
-    }
+    if (!bucket || event.type === 'backspace') continue;
+    bucket.typedChars++;
+    if (event.correct) bucket.correctChars++;
   }
   return buckets;
 }
@@ -73,26 +67,8 @@ export function deriveTestInsights(
       .slice(0, 3);
   }
   const pace = createPaceBuckets(eventLog, series);
-  const correctionClusters = pace.reduce<NonNullable<TestInsights['correctionClusters']>>(
-    (clusters, bucket) => {
-      if (bucket.backspaces === 0) return clusters;
-      const previous = clusters.at(-1);
-      if (previous && previous.endSecond === bucket.second - 1) {
-        previous.endSecond = bucket.second;
-        previous.count += bucket.backspaces;
-      } else {
-        clusters.push({
-          startSecond: bucket.second,
-          endSecond: bucket.second,
-          count: bucket.backspaces,
-        });
-      }
-      return clusters;
-    },
-    [],
-  );
-  const third = Math.ceil(pace.length / 3);
-  const pauses = eventLog.slice(1).map((event, index) => event.t - eventLog[index].t);
+  const rawWpm = series.map((point) => point.rawWpm);
+  const third = Math.ceil(rawWpm.length / 3);
 
   return {
     correctionCount,
@@ -100,12 +76,8 @@ export function deriveTestInsights(
     pace,
     keys,
     pauses: {
-      longestPauseMs: Math.max(0, ...pauses),
-      pausesOver500ms: pauses.filter((pause) => pause > 500).length,
-      earlyAverageWpm: average(pace.slice(0, third).map((point) => point.rawWpm)),
-      middleAverageWpm: average(pace.slice(third, third * 2).map((point) => point.rawWpm)),
-      finalAverageWpm: average(pace.slice(third * 2).map((point) => point.rawWpm)),
+      earlyAverageWpm: average(rawWpm.slice(0, third)),
+      finalAverageWpm: average(rawWpm.slice(third * 2)),
     },
-    correctionClusters,
   };
 }

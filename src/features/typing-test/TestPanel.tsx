@@ -29,8 +29,9 @@ const TestPanel: React.FC<TestPanelProps> = ({
   const { setInput } = useTypingTestActions();
   const started = state.phase === 'active' || state.phase === 'finished';
   const finished = state.phase === 'finished';
-  const timer = state.mode === 'time' ? state.timerRemaining : state.elapsedSeconds;
-  const timerDuration = state.mode === 'time' ? state.timerDuration : state.elapsedSeconds;
+  const elapsed = Math.floor(state.elapsedSeconds);
+  const timer = state.mode === 'time' ? state.timerRemaining : elapsed;
+  const timerDuration = state.mode === 'time' ? state.timerDuration : elapsed;
 
   return (
     <div className={cn('flex w-full flex-col gap-1', className)}>

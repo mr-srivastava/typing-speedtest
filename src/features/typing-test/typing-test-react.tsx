@@ -52,6 +52,10 @@ export function TypingTestProvider({
   // never render different (random) text and diverge on hydration.
   useEffect(() => {
     test.start();
+    // A running test keeps its own clock, so end it when the provider goes away.
+    return () => {
+      if (test.getState().phase === 'active') test.dispatch({ type: 'restart' });
+    };
   }, [test]);
 
   useEffect(() => {
@@ -61,12 +65,6 @@ export function TypingTestProvider({
     }
     test.dispatch({ type: 'reconfigure', config });
   }, [config, test]);
-
-  useEffect(() => {
-    if (state.phase !== 'active') return;
-    const intervalId = setInterval(() => test.dispatch({ type: 'tick' }), 1000);
-    return () => clearInterval(intervalId);
-  }, [state.phase, test]);
 
   useEffect(() => {
     if (

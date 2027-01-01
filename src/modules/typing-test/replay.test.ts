@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deriveBurst, deriveConsistency, deriveWpmSeries } from './replay';
+import { deriveConsistency, deriveWpmSeries } from './replay';
 import type { TypingEventLog, TypingLogEvent } from './event-log';
 
 function charAt(t: number, correct = true): TypingLogEvent {
@@ -67,33 +67,6 @@ describe('deriveConsistency', () => {
   });
 });
 
-describe('deriveBurst', () => {
-  it('returns 0 for an empty log', () => {
-    expect(deriveBurst([])).toBe(0);
-  });
-
-  it('returns 0 when there is only one char event (no measurable rate)', () => {
-    expect(deriveBurst([charAt(100)])).toBe(0);
-  });
-
-  it('reflects a fast burst higher than the sustained average', () => {
-    // 5 chars in the first 200ms, then a long gap, then 2 slow chars
-    const log: TypingEventLog = [
-      charAt(0),
-      charAt(50),
-      charAt(100),
-      charAt(150),
-      charAt(200),
-      charAt(5000),
-      charAt(6000),
-    ];
-    const burst = deriveBurst(log);
-    const series = deriveWpmSeries(log);
-    const overallAvg = series.reduce((sum, point) => sum + point.rawWpm, 0) / series.length;
-    expect(burst).toBeGreaterThan(overallAvg);
-  });
-});
-
 describe('deriveWpmSeries at the end of a test', () => {
   const steady = Array.from({ length: 30 }, (_, index) => charAt(index * 100 + 50));
 
@@ -120,14 +93,5 @@ describe('deriveWpmSeries at the end of a test', () => {
     expect(series).toHaveLength(4);
     // 2 chars over 0.6 seconds
     expect(series[3].rawWpm).toBe(40);
-  });
-});
-
-describe('deriveWpmSeries when the countdown fell behind the clock', () => {
-  it('spreads late keystrokes over their own seconds, not the last one', () => {
-    const log = [charAt(500), charAt(9500), charAt(9600)];
-    const series = deriveWpmSeries(log, 3);
-    expect(series).toHaveLength(10);
-    expect(series[2].rawWpm).toBe(0);
   });
 });

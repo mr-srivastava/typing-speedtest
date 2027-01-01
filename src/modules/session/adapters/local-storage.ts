@@ -1,82 +1,79 @@
 import { logWarning } from '@/shared/lib/log';
+import { readHistory, type ReadHistory } from '../read-history';
 import { mergeTestRecord } from '../record-test';
 import type { SessionStore } from '../session-store';
-import type { EnhancedStoredData } from '../types';
-import { validateStoredData } from '../validate';
+import type { EnhancedStoredData, TestSession } from '../types';
 
-export const SESSION_STORAGE_KEY = 'octane-type-last-session';
+const HISTORY_KEY = 'octane-type-history';
+/** Holds a copy of history text that could not be fully read. */
+const BACKUP_KEY = 'octane-type-history-backup';
+/** Read once to convert old history. Never written, so an older build still finds its data. */
+const OLD_KEY = 'octane-type-last-session';
 
-function readFromStorage(key: string): EnhancedStoredData | null {
-  if (typeof window === 'undefined' || !window.localStorage) {
-    return null;
-  }
+const nothing: ReadHistory = { data: null, lossy: false };
 
-  try {
-    const item = localStorage.getItem(key);
-    if (!item) return null;
-
-    const parsed = JSON.parse(item);
-    if (validateStoredData(parsed)) {
-      return parsed;
-    }
-
-    localStorage.removeItem(key);
-    return null;
-  } catch {
-    try {
-      localStorage.removeItem(key);
-    } catch {
-      // Even removal might fail in some environments
-    }
-    return null;
-  }
+function getStorage(): Storage | null {
+  return typeof window === 'undefined' || !window.localStorage ? null : localStorage;
 }
 
-function writeToStorage(key: string, data: EnhancedStoredData): void {
-  if (typeof window === 'undefined' || !window.localStorage) {
-    return;
-  }
-
+function read(): ReadHistory {
   try {
-    localStorage.setItem(key, JSON.stringify(data));
+    const storage = getStorage();
+    const text = storage?.getItem(HISTORY_KEY) ?? storage?.getItem(OLD_KEY);
+    return text ? readHistory(text) : nothing;
   } catch (error) {
-    logWarning(`Failed to save ${key} to localStorage:`, error);
+    logWarning('Failed to read history from localStorage:', error);
+    return nothing;
   }
 }
 
-function removeFromStorage(key: string): void {
-  if (typeof window === 'undefined' || !window.localStorage) {
-    return;
-  }
-
+/** Returns false when the history was not saved. */
+function write(data: EnhancedStoredData | null): boolean {
   try {
-    localStorage.removeItem(key);
+    const storage = getStorage();
+    if (!storage) return false;
+
+    const current = storage.getItem(HISTORY_KEY);
+    // If the backup fails this throws, and the unreadable text stays where it is.
+    if (current !== null && readHistory(current).lossy) storage.setItem(BACKUP_KEY, current);
+
+    storage.setItem(HISTORY_KEY, JSON.stringify(data));
+    return true;
   } catch (error) {
-    logWarning(`Failed to remove ${key} from localStorage:`, error);
+    logWarning('Failed to save history to localStorage:', error);
+    return false;
   }
 }
 
-export function createLocalStorageSessionStore(key: string = SESSION_STORAGE_KEY): SessionStore {
+export function createLocalStorageSessionStore(): SessionStore {
   let cache: EnhancedStoredData | null | undefined;
+  /** Tests from failed saves, oldest first. */
+  let unsaved: TestSession[] = [];
 
   return {
     load() {
       if (cache === undefined) {
-        cache = readFromStorage(key);
+        cache = read().data;
       }
       return cache;
     },
 
     recordTest(test) {
-      const updated = mergeTestRecord(this.load(), test);
+      // Reread so tests saved by another tab are kept, then add any this tab failed to save.
+      const tests = [...unsaved, test];
+      const updated = tests
+        .slice(1)
+        .reduce(mergeTestRecord, mergeTestRecord(read().data, tests[0]));
       cache = updated;
-      writeToStorage(key, updated);
+      unsaved = write(updated) ? [] : tests;
       return updated;
     },
 
     clear() {
       cache = null;
-      removeFromStorage(key);
+      unsaved = [];
+      // Saved as `null` rather than removed, so the old key is not converted again.
+      write(null);
     },
   };
 }

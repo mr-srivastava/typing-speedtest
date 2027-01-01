@@ -2,15 +2,9 @@ import { assign, fromPromise, setup } from 'xstate';
 
 import type { TestConfig, TestTiming } from './config';
 import { diffInputToEvents, type TypingEventLog } from './event-log';
-import { deriveBurst, deriveConsistency, deriveWpmSeries } from './replay';
+import { deriveConsistency, deriveWpmSeries } from './replay';
 import { buildTypingTestResult, type TypingTestResult, type TypingTestResultInput } from './result';
-import {
-  countWordAccuracyFromReferenceWords,
-  isTestComplete,
-  recordLetterAccuracy,
-  splitWords,
-} from './typing-engine';
-import type { LetterMetrics } from './types';
+import { countWordAccuracyFromReferenceWords, isTestComplete, splitWords } from './typing-engine';
 
 /** State captured when a test ends: the scoring input, plus the raw log and derived result. */
 export type TypingTestFinishedSnapshot = TypingTestResultInput & {
@@ -21,8 +15,7 @@ export type TypingTestFinishedSnapshot = TypingTestResultInput & {
 export type TypingTestEvent =
   | { type: 'input'; value: string }
   | { type: 'restart' }
-  | { type: 'reconfigure'; config: TestConfig }
-  | { type: 'tick' };
+  | { type: 'reconfigure'; config: TestConfig };
 
 export type TypingTestContext = TestTiming & {
   config: TestConfig;
@@ -36,7 +29,6 @@ export type TypingTestContext = TestTiming & {
   totalWordCount: number;
   correctChars: number;
   typedChars: number;
-  letterAccuracy: Record<string, LetterMetrics>;
   eventLog: TypingEventLog;
   testStartTime: number | null;
   snapshot: TypingTestFinishedSnapshot | null;
@@ -50,7 +42,12 @@ export interface TypingTestInput {
 
 function createInitialTiming(cfg: TestConfig): TestTiming {
   return cfg.mode === 'time'
-    ? { mode: 'time', timerRemaining: cfg.timeSeconds, timerDuration: cfg.timeSeconds }
+    ? {
+        mode: 'time',
+        elapsedSeconds: 0,
+        timerRemaining: cfg.timeSeconds,
+        timerDuration: cfg.timeSeconds,
+      }
     : { mode: 'words', elapsedSeconds: 0 };
 }
 
@@ -69,12 +66,24 @@ function createLoadingContext(
     totalWordCount: 0,
     correctChars: 0,
     typedChars: 0,
-    letterAccuracy: {},
     eventLog: [],
     testStartTime: null,
     snapshot: null,
     loadError: null,
   };
+}
+
+/** The timing fields at `now`. A timed test never runs past its duration. */
+function readClock(context: TypingTestContext, now: number) {
+  // Clamped in case the system clock is moved back during a test.
+  const elapsedSeconds = Math.max(0, now - (context.testStartTime ?? now)) / 1000;
+  if (context.mode === 'words') return { elapsedSeconds };
+  const capped = Math.min(elapsedSeconds, context.timerDuration);
+  return { elapsedSeconds: capped, timerRemaining: Math.ceil(context.timerDuration - capped) };
+}
+
+function isPastDeadline(context: TypingTestContext): boolean {
+  return context.mode === 'time' && readClock(context, Date.now()).timerRemaining === 0;
 }
 
 /** Captures the final state and derived metrics. */
@@ -85,6 +94,7 @@ function buildSnapshot(context: TypingTestContext): TypingTestFinishedSnapshot {
     context.mode === 'time'
       ? {
           mode: 'time',
+          elapsedSeconds: context.elapsedSeconds,
           timerRemaining: context.timerRemaining,
           timerDuration: context.timerDuration,
         }
@@ -95,12 +105,10 @@ function buildSnapshot(context: TypingTestContext): TypingTestFinishedSnapshot {
     totalWordCount: context.totalWordCount,
     correctChars: context.correctChars,
     typedChars: context.typedChars,
-    letterAccuracy: context.letterAccuracy,
     ...timing,
     eventLog: context.eventLog,
     wpmSeries,
     consistency: deriveConsistency(wpmSeries),
-    burst: deriveBurst(context.eventLog),
   };
 
   return { ...snapshot, result: buildTypingTestResult(snapshot) };
@@ -156,11 +164,9 @@ export const typingTestMachine = setup({
 
       const { correct: correctWordCount, total: totalWordCount } =
         countWordAccuracyFromReferenceWords(context.referenceWords, event.value);
-      const lastChar = event.value[event.value.length - 1] ?? '';
-      const expectedChar = context.referenceText[event.value.length - 1] ?? '';
-      const letterAccuracy = recordLetterAccuracy(context.letterAccuracy, lastChar, expectedChar);
 
       return {
+        ...readClock({ ...context, testStartTime }, now),
         testStartTime,
         input: event.value,
         eventLog: [...context.eventLog, ...newEvents],
@@ -168,15 +174,9 @@ export const typingTestMachine = setup({
         totalWordCount,
         correctChars,
         typedChars: event.value.length,
-        letterAccuracy,
       };
     }),
-    tick: assign(({ context }) => {
-      if (context.mode === 'words') {
-        return { elapsedSeconds: context.elapsedSeconds + 1 };
-      }
-      return { timerRemaining: Math.max(0, context.timerRemaining - 1) };
-    }),
+    updateClock: assign(({ context }) => readClock(context, Date.now())),
     finishTest: assign(({ context }) => ({ snapshot: buildSnapshot(context) })),
     resetForReload: assign(({ context, event }) => {
       const cfg = event.type === 'reconfigure' ? event.config : context.config;
@@ -185,6 +185,11 @@ export const typingTestMachine = setup({
   },
   guards: {
     isComplete: ({ context }) => isComplete(context),
+    isPastDeadline: ({ context }) => isPastDeadline(context),
+  },
+  delays: {
+    // Aimed at the next whole second since the first key, so late timers do not add up.
+    nextSecond: ({ context }) => 1000 - ((Date.now() - (context.testStartTime ?? 0)) % 1000),
   },
 }).createMachine({
   id: 'typingTest',
@@ -223,8 +228,11 @@ export const typingTestMachine = setup({
     },
     active: {
       on: {
-        input: { actions: 'applyInput' },
-        tick: { actions: 'tick' },
+        // A key that arrives after the deadline is dropped, and the test ends.
+        input: [{ guard: 'isPastDeadline', actions: 'updateClock' }, { actions: 'applyInput' }],
+      },
+      after: {
+        nextSecond: { target: 'active', reenter: true, actions: 'updateClock' },
       },
       always: {
         guard: 'isComplete',

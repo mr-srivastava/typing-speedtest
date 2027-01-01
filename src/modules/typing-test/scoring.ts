@@ -17,8 +17,7 @@ export function calculateCharacterAccuracy(correctChars: number, typedChars: num
   return Math.round((correctChars / typedChars) * 100);
 }
 
-/** Elapsed test time for WPM, with a one-second floor before the first tick. */
+/** Elapsed test time for WPM, with a one-second floor. */
 export function resolveTestElapsedSeconds(timing: TestTiming): number {
-  if (timing.mode === 'words') return Math.max(1, timing.elapsedSeconds);
-  return Math.max(1, timing.timerDuration - timing.timerRemaining);
+  return Math.max(1, timing.elapsedSeconds);
 }

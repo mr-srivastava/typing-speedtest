@@ -17,15 +17,15 @@ describe('deriveTestInsights', () => {
     );
 
     expect(insights.pace).toEqual([
-      { second: 1, typedChars: 2, correctChars: 1, backspaces: 1, rawWpm: 24, adjustedWpm: 12 },
-      { second: 2, typedChars: 1, correctChars: 1, backspaces: 0, rawWpm: 12, adjustedWpm: 12 },
+      { second: 1, typedChars: 2, correctChars: 1 },
+      { second: 2, typedChars: 1, correctChars: 1 },
     ]);
     expect(insights.keys?.r).toEqual({
       attempts: 2,
       correct: 1,
       errorPairs: [{ expected: 'r', typed: 't', count: 1 }],
     });
-    expect(insights.pauses).toMatchObject({ longestPauseMs: 800, pausesOver500ms: 2 });
+    expect(insights.pauses).toEqual({ earlyAverageWpm: 24, finalAverageWpm: 0 });
   });
 
   it('keeps a key pair even when it is outside the global top twelve', () => {

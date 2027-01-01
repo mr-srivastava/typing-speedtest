@@ -10,7 +10,7 @@ import { calculateCurrentAccuracy, calculateWpm, resolveTestElapsedSeconds } fro
 export type LiveTypingAnalytics = TestTiming &
   Pick<
     TypingTestResultInput,
-    'correctWordCount' | 'totalWordCount' | 'correctChars' | 'typedChars' | 'letterAccuracy'
+    'correctWordCount' | 'totalWordCount' | 'correctChars' | 'typedChars'
   > &
   Partial<Pick<TypingTestResultInput, 'consistency' | 'wpmSeries'>> & {
     wpm: number;
@@ -25,7 +25,12 @@ export type LiveTypingAnalytics = TestTiming &
 export function deriveLiveTypingAnalytics(state: TypingTestState): LiveTypingAnalytics {
   const timing: TestTiming =
     state.mode === 'time'
-      ? { mode: 'time', timerRemaining: state.timerRemaining, timerDuration: state.timerDuration }
+      ? {
+          mode: 'time',
+          elapsedSeconds: state.elapsedSeconds,
+          timerRemaining: state.timerRemaining,
+          timerDuration: state.timerDuration,
+        }
       : { mode: 'words', elapsedSeconds: state.elapsedSeconds };
   const seconds = resolveTestElapsedSeconds(timing);
 
@@ -35,7 +40,6 @@ export function deriveLiveTypingAnalytics(state: TypingTestState): LiveTypingAna
     totalWordCount: state.totalWordCount,
     correctChars: state.correctChars,
     typedChars: state.typedChars,
-    letterAccuracy: state.letterAccuracy,
     wpm: state.snapshot?.result.wpm ?? calculateWpm(state.correctChars, seconds),
     rawWpm: state.snapshot?.result.rawWpm ?? calculateWpm(state.typedChars, seconds),
     accuracy: calculateCurrentAccuracy(state.correctWordCount, state.totalWordCount),

@@ -8,7 +8,6 @@ export type {
 export { createTypingTest } from './create-typing-test';
 export { deriveLiveTypingAnalytics } from './analytics';
 export type { LiveTypingAnalytics } from './analytics';
-export type { LetterMetrics } from './types';
 export { buildTypingTestResult } from './result';
 export { calculateCharacterAccuracy, calculateWpm } from './scoring';
 export type { TypingTestResult, TypingTestResultInput } from './result';

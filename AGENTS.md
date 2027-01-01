@@ -51,16 +51,16 @@ decision.
 
 The test itself is a state machine, not ad-hoc React state:
 
-- `src/modules/typing-test/create-typing-test.ts` is the pure state machine (`idle → active → finished`) and the source of truth for test phase transitions.
-- `src/modules/typing-test/typing-test-machine.ts` is an xstate wrapper around it.
-- `src/features/typing-test/typing-test-react.tsx` is the React context/provider (`TypingTestProvider`, `useTypingTestActions`, `useTypingTestAnalytics`) that bridges the machine into components. `TestScreen.tsx` composes this provider with `TestPanel` (toolbar, timer, `TypingSurface`) and the results flow.
+- `src/modules/typing-test/typing-test-machine.ts` is the xstate state machine (`loading → idle → active → finished`, or `error`) and the source of truth for phase transitions and timing. It runs its own clock from the first key, so callers never send ticks, and a timed test ends at its real deadline.
+- `src/modules/typing-test/create-typing-test.ts` wraps the machine behind the `TypingTest` interface.
+- `src/features/typing-test/typing-test-react.tsx` is the React context/provider (`TypingTestProvider`, `useTypingTestState`, `useTypingTestPhase`, `useTypingTestActions`) that bridges the machine into components. `TestScreen.tsx` composes this provider with `TestPanel` (toolbar, timer, `TypingSurface`) and the results flow.
 - `src/modules/typing-test/analytics.ts` derives live WPM/analytics while typing.
 - `src/modules/typing-test/scoring.ts` / `result.ts` turn a finished snapshot into a `TypingTestResult`.
 - `src/modules/typing-test/index.ts` is the module's public surface. Prefer importing from there over deep-importing individual files.
 
 ### Session & metrics
 
-- `src/modules/session/` persists the last test and cumulative stats. `session-provider.tsx` + `use-session.ts` expose `useSession()`; storage sits behind an adapter interface (`adapters/local-storage.ts`, `adapters/in-memory.ts` for tests).
+- `src/modules/session/` persists the 30 most recent tests and lifetime totals. `session-provider.tsx` + `use-session.ts` expose `useSession()`; storage sits behind an adapter interface (`adapters/local-storage.ts`, `adapters/in-memory.ts` for tests). `schema.ts` is the source of the stored types, and `read-history.ts` reads old and partly broken history. Never delete history that cannot be read: the local storage adapter backs it up first, and never writes the old `octane-type-last-session` key.
 - `src/modules/metrics/build-test-session.ts` converts a finished typing-test snapshot into the session record. `scores.ts` compares numbers with the user's own average (good / fair / low, neutral until 3 earlier tests).
 - `src/features/metrics/` renders results and stats in the page (`StatsPanel`, lazy-loaded via `next/dynamic` in `TestScreen.tsx`). Charts are bklit area charts, vendored in `src/shared/ui/charts/` and left out of lint.
 
