@@ -6,6 +6,7 @@ export type {
   TypingTest,
 } from './create-typing-test';
 export { createTypingTest } from './create-typing-test';
+export { alignInput, MARK } from './alignment';
 export { deriveLiveTypingAnalytics } from './analytics';
 export type { LiveTypingAnalytics } from './analytics';
 export { buildTypingTestResult } from './result';

@@ -54,6 +54,7 @@ The test itself is a state machine, not ad-hoc React state:
 - `src/modules/typing-test/typing-test-machine.ts` is the xstate state machine (`loading → idle → active → finished`, or `error`) and the source of truth for phase transitions and timing. It runs its own clock from the first key, so callers never send ticks, and a timed test ends at its real deadline.
 - `src/modules/typing-test/create-typing-test.ts` wraps the machine behind the `TypingTest` interface.
 - `src/features/typing-test/typing-test-react.tsx` is the React context/provider (`TypingTestProvider`, `useTypingTestState`, `useTypingTestPhase`, `useTypingTestActions`) that bridges the machine into components. `TestScreen.tsx` composes this provider with `TestPanel` (toolbar, timer, `TypingSurface`) and the results flow.
+- `src/modules/typing-test/alignment.ts` lines typed text up with the passage (`alignInput`). Marking, cursor, word counts, completion and the keystroke log all come from it, so never compare `input[i]` with the passage elsewhere.
 - `src/modules/typing-test/analytics.ts` derives live WPM/analytics while typing.
 - `src/modules/typing-test/scoring.ts` / `result.ts` turn a finished snapshot into a `TypingTestResult`.
 - `src/modules/typing-test/index.ts` is the module's public surface. Prefer importing from there over deep-importing individual files.

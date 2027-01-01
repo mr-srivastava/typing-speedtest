@@ -48,7 +48,8 @@ export function deriveTestInsights(
       if (event.correct) key.correct++;
       keys[expected] = key;
     }
-    if (event.correct || event.expected === ' ' || event.char === ' ') continue;
+    // Extra keys have no expected character, and spaces are not reported as mistakes.
+    if (event.correct || !event.expected.trim() || event.char === ' ') continue;
     const key = `${event.expected}\u0000${event.char}`;
     const current = pairs.get(key);
     const pair = current

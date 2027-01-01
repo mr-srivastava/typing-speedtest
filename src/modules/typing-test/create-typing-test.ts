@@ -16,10 +16,7 @@ export type TypingTestPhase = 'loading' | 'error' | 'idle' | 'active' | 'finishe
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 /** Machine context exposed without its text-loader closure. */
-export type TypingTestState = DistributiveOmit<
-  TypingTestContext,
-  'getReferenceText' | 'referenceWords'
-> & {
+export type TypingTestState = DistributiveOmit<TypingTestContext, 'getReferenceText'> & {
   phase: TypingTestPhase;
 };
 
@@ -70,11 +67,7 @@ export function createTypingTest(config: {
 
   function toState(snapshot: ReturnType<typeof actor.getSnapshot>): TypingTestState {
     // The loader stays inside the machine.
-    const {
-      getReferenceText: _getReferenceText,
-      referenceWords: _referenceWords,
-      ...rest
-    } = snapshot.context;
+    const { getReferenceText: _getReferenceText, ...rest } = snapshot.context;
     return {
       phase: snapshot.value as TypingTestPhase,
       ...rest,

@@ -1,10 +1,10 @@
-import { assign, fromPromise, setup } from 'xstate';
+import { assign, enqueueActions, fromPromise, setup, stopChild } from 'xstate';
 
+import { alignInput } from './alignment';
 import type { TestConfig, TestTiming } from './config';
 import { diffInputToEvents, type TypingEventLog } from './event-log';
 import { deriveConsistency, deriveWpmSeries } from './replay';
 import { buildTypingTestResult, type TypingTestResult, type TypingTestResultInput } from './result';
-import { countWordAccuracyFromReferenceWords, isTestComplete, splitWords } from './typing-engine';
 
 /** State captured when a test ends: the scoring input, plus the raw log and derived result. */
 export type TypingTestFinishedSnapshot = TypingTestResultInput & {
@@ -22,9 +22,13 @@ export type TypingTestContext = TestTiming & {
   /** Persists across reloads triggered by restart or reconfiguration. */
   getReferenceText: (config: TestConfig) => Promise<string>;
   referenceText: string;
-  /** Pre-tokenized once when the reference text loads; never recomputed per keystroke. */
-  referenceWords: string[];
   input: string;
+  /** The next passage character to type. */
+  cursor: number;
+  /** True once the input has finished the passage. */
+  passageDone: boolean;
+  /** True while more text for a timed test is loading. */
+  loadingMore: boolean;
   correctWordCount: number;
   totalWordCount: number;
   correctChars: number;
@@ -60,8 +64,10 @@ function createLoadingContext(
     getReferenceText,
     ...createInitialTiming(cfg),
     referenceText: '',
-    referenceWords: [],
     input: '',
+    cursor: 0,
+    passageDone: false,
+    loadingMore: false,
     correctWordCount: 0,
     totalWordCount: 0,
     correctChars: 0,
@@ -85,6 +91,9 @@ function readClock(context: TypingTestContext, now: number) {
 function isPastDeadline(context: TypingTestContext): boolean {
   return context.mode === 'time' && readClock(context, Date.now()).timerRemaining === 0;
 }
+
+/** A timed test asks for more text when fewer characters than this are left. */
+const LOW_TEXT_CHARS = 200;
 
 /** Captures the final state and derived metrics. */
 function buildSnapshot(context: TypingTestContext): TypingTestFinishedSnapshot {
@@ -116,7 +125,7 @@ function buildSnapshot(context: TypingTestContext): TypingTestFinishedSnapshot {
 
 /** Checks whether input or time has ended the test. */
 function isComplete(context: TypingTestContext): boolean {
-  if (isTestComplete(context.referenceText, context.input)) {
+  if (context.passageDone) {
     return true;
   }
   return context.mode === 'time' && context.timerRemaining === 0;
@@ -151,30 +160,29 @@ export const typingTestMachine = setup({
         now - testStartTime,
       );
 
-      // Update the count from the input delta instead of rescanning the text.
-      let correctChars = context.correctChars;
-      for (const logEvent of newEvents) {
-        if (logEvent.type === 'char') {
-          if (logEvent.correct) correctChars++;
-        } else if (logEvent.wasCorrect) {
-          correctChars--;
-        }
-      }
-      correctChars = Math.max(0, correctChars);
-
-      const { correct: correctWordCount, total: totalWordCount } =
-        countWordAccuracyFromReferenceWords(context.referenceWords, event.value);
+      const alignment = alignInput(context.referenceText, event.value);
 
       return {
         ...readClock({ ...context, testStartTime }, now),
         testStartTime,
         input: event.value,
         eventLog: [...context.eventLog, ...newEvents],
-        correctWordCount,
-        totalWordCount,
-        correctChars,
+        cursor: alignment.cursor,
+        passageDone: alignment.complete,
+        correctWordCount: alignment.correctWords,
+        totalWordCount: alignment.totalWords,
+        correctChars: alignment.keys.filter((key) => key.correct).length,
         typedChars: event.value.length,
       };
+    }),
+    topUpText: enqueueActions(({ context, enqueue }) => {
+      const left = context.referenceText.length - context.cursor;
+      if (context.mode !== 'time' || context.loadingMore || left >= LOW_TEXT_CHARS) return;
+      enqueue.assign({ loadingMore: true });
+      enqueue.spawnChild('loadReferenceText', {
+        id: 'moreText',
+        input: { config: context.config, getReferenceText: context.getReferenceText },
+      });
     }),
     updateClock: assign(({ context }) => readClock(context, Date.now())),
     finishTest: assign(({ context }) => ({ snapshot: buildSnapshot(context) })),
@@ -196,8 +204,24 @@ export const typingTestMachine = setup({
   context: ({ input }) => createLoadingContext(input.testConfig, input.getReferenceText),
   initial: 'loading',
   on: {
-    restart: { target: '.loading', reenter: true, actions: 'resetForReload' },
-    reconfigure: { target: '.loading', reenter: true, actions: 'resetForReload' },
+    restart: {
+      target: '.loading',
+      reenter: true,
+      actions: [stopChild('moreText'), 'resetForReload'],
+    },
+    reconfigure: {
+      target: '.loading',
+      reenter: true,
+      actions: [stopChild('moreText'), 'resetForReload'],
+    },
+    'xstate.done.actor.moreText': {
+      actions: assign(({ context, event }) => ({
+        referenceText: `${context.referenceText} ${event.output}`,
+        loadingMore: false,
+      })),
+    },
+    // The test goes on with the text it has; the next key tries again.
+    'xstate.error.actor.moreText': { actions: assign({ loadingMore: false }) },
   },
   states: {
     loading: {
@@ -209,10 +233,7 @@ export const typingTestMachine = setup({
         }),
         onDone: {
           target: 'idle',
-          actions: assign(({ event }) => ({
-            referenceText: event.output,
-            referenceWords: splitWords(event.output),
-          })),
+          actions: assign(({ event }) => ({ referenceText: event.output })),
         },
         onError: {
           target: 'error',
@@ -223,13 +244,16 @@ export const typingTestMachine = setup({
     error: {},
     idle: {
       on: {
-        input: { target: 'active', actions: 'applyInput' },
+        input: { target: 'active', actions: ['applyInput', 'topUpText'] },
       },
     },
     active: {
       on: {
         // A key that arrives after the deadline is dropped, and the test ends.
-        input: [{ guard: 'isPastDeadline', actions: 'updateClock' }, { actions: 'applyInput' }],
+        input: [
+          { guard: 'isPastDeadline', actions: 'updateClock' },
+          { actions: ['applyInput', 'topUpText'] },
+        ],
       },
       after: {
         nextSecond: { target: 'active', reenter: true, actions: 'updateClock' },

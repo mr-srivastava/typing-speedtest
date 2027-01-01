@@ -14,6 +14,7 @@ import { getAccuracyColorClass } from '@/shared/layout/theme-display-utils';
 import { cn } from '@/shared/lib/cn';
 import { WakingKeyboard } from '@/shared/ui/illustrations';
 import { motion as motionTokens, size } from '@/shared/lib/tokens';
+import { alignInput, MARK } from '@/modules/typing-test';
 
 interface TypingSurfaceProps {
   referenceText: string;
@@ -27,7 +28,8 @@ interface TypingSurfaceProps {
 interface ReferenceSpanProps {
   span: TextSpan;
   index: number;
-  typedText: string;
+  /** Marks for the characters of this span typed so far. */
+  marks: string;
   isCurrentWord: boolean;
   /** Position of the cursor within this span, if it is here. */
   caretOffset?: number;
@@ -41,7 +43,7 @@ interface ReferenceSpanProps {
 const ReferenceSpan = React.memo(function ReferenceSpan({
   span,
   index,
-  typedText,
+  marks,
   isCurrentWord,
   caretOffset,
   setSpanRef,
@@ -52,11 +54,10 @@ const ReferenceSpan = React.memo(function ReferenceSpan({
       className={cn(isCurrentWord && 'rounded bg-primary/10 px-0.5')}
     >
       {span.text.split('').map((char, charIndex) => {
-        const typedChar = typedText[charIndex];
-        const isTyped = typedChar !== undefined;
-        const className = isTyped
-          ? getAccuracyColorClass(typedChar === char)
-          : isCurrentWord && charIndex === typedText.length
+        const mark = marks[charIndex];
+        const className = mark
+          ? getAccuracyColorClass(mark === MARK.correct)
+          : isCurrentWord && charIndex === marks.length
             ? 'bg-primary/30 text-foreground'
             : 'text-muted-foreground';
 
@@ -72,6 +73,11 @@ const ReferenceSpan = React.memo(function ReferenceSpan({
           </span>
         );
       })}
+      {caretOffset === span.text.length ? (
+        <span className="relative">
+          <span className="absolute inset-y-0 -left-px w-0.5 animate-caret-blink bg-primary" />
+        </span>
+      ) : null}
     </span>
   );
 });
@@ -98,7 +104,10 @@ const TypingSurface: React.FC<TypingSurfaceProps> = ({
 
   const spans = useMemo(() => parseReferenceSpans(referenceText), [referenceText]);
 
-  const cursorIndex = input.length;
+  const { marks, cursor: cursorIndex } = useMemo(
+    () => alignInput(referenceText, input),
+    [referenceText, input],
+  );
   const currentSpanIndex = getCurrentWordSpanIndex(spans, cursorIndex);
   const setSpanRef = useCallback((index: number, element: HTMLSpanElement | null) => {
     spanRefs.current[index] = element;
@@ -226,12 +235,13 @@ const TypingSurface: React.FC<TypingSurfaceProps> = ({
                 key={`${span.startIndex}-${span.text}`}
                 span={span}
                 index={spanIndex}
-                typedText={input.slice(span.startIndex, span.startIndex + span.text.length)}
+                marks={marks.slice(span.startIndex, span.startIndex + span.text.length)}
                 isCurrentWord={!span.isWhitespace && spanIndex === currentSpanIndex}
                 caretOffset={
                   showCaret &&
                   cursorIndex >= span.startIndex &&
-                  cursorIndex < span.startIndex + span.text.length
+                  (cursorIndex < span.startIndex + span.text.length ||
+                    (spanIndex === spans.length - 1 && cursorIndex === referenceText.length))
                     ? cursorIndex - span.startIndex
                     : undefined
                 }
@@ -248,6 +258,11 @@ const TypingSurface: React.FC<TypingSurfaceProps> = ({
         onChange={(e) => onInputChange(e.target.value)}
         readOnly={readOnly}
         onPaste={handlePaste}
+        onDrop={(e) => e.preventDefault()}
+        // The passage is one line of words, so Enter has nothing to match.
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.preventDefault();
+        }}
         onSelect={keepCursorAtEnd}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
