@@ -28,19 +28,19 @@ export function formatDateRange(firstDate: string): string {
   const diffDays = getCalendarDayDiff(first, new Date());
 
   if (diffDays === 0) {
-    return 'since today';
+    return 'first test today';
   }
   if (diffDays === 1) {
-    return 'since yesterday';
+    return 'first test yesterday';
   }
   if (diffDays < 7) {
-    return `${diffDays} days`;
+    return `first test ${diffDays} days ago`;
   }
   if (diffDays < 30) {
     const weeks = Math.floor(diffDays / 7);
-    return `${weeks} week${weeks > 1 ? 's' : ''}`;
+    return `first test ${weeks} week${weeks > 1 ? 's' : ''} ago`;
   }
 
   const months = Math.floor(diffDays / 30);
-  return `${months} month${months > 1 ? 's' : ''}`;
+  return `first test ${months} month${months > 1 ? 's' : ''} ago`;
 }

@@ -93,3 +93,41 @@ describe('deriveBurst', () => {
     expect(burst).toBeGreaterThan(overallAvg);
   });
 });
+
+describe('deriveWpmSeries at the end of a test', () => {
+  const steady = Array.from({ length: 30 }, (_, index) => charAt(index * 100 + 50));
+
+  it('folds keystrokes after a timed test ran out into its last second', () => {
+    const series = deriveWpmSeries([...steady, charAt(3010)], 3);
+    expect(series.map((point) => point.second)).toEqual([1, 2, 3]);
+    expect(series[2].rawWpm).toBe(132);
+  });
+
+  it('keeps idle seconds at the end of a timed test', () => {
+    const series = deriveWpmSeries([charAt(100)], 3);
+    expect(series.map((point) => point.rawWpm)).toEqual([12, 0, 0]);
+  });
+
+  it('does not score a short final fragment as a full second', () => {
+    const series = deriveWpmSeries([...steady, charAt(3200)]);
+    expect(series).toHaveLength(3);
+    // 11 chars over 1.2 seconds
+    expect(series[2].rawWpm).toBe(110);
+  });
+
+  it('rates a longer final fragment over its own duration', () => {
+    const series = deriveWpmSeries([...steady, charAt(3100), charAt(3600)]);
+    expect(series).toHaveLength(4);
+    // 2 chars over 0.6 seconds
+    expect(series[3].rawWpm).toBe(40);
+  });
+});
+
+describe('deriveWpmSeries when the countdown fell behind the clock', () => {
+  it('spreads late keystrokes over their own seconds, not the last one', () => {
+    const log = [charAt(500), charAt(9500), charAt(9600)];
+    const series = deriveWpmSeries(log, 3);
+    expect(series).toHaveLength(10);
+    expect(series[2].rawWpm).toBe(0);
+  });
+});

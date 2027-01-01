@@ -1,11 +1,10 @@
 'use client';
-import React, { startTransition, useCallback, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import { BarChartIcon } from '@radix-ui/react-icons';
 import TestPanel from '@/features/typing-test/TestPanel';
 import TestIntro from '@/features/home/TestIntro';
 import MobileDesktopNotice from '@/features/home/MobileDesktopNotice';
-import MetricsSheet from '@/features/metrics/MetricsSheet';
 import { AppShell } from '@/shared/layout/AppShell';
 import { Button } from '@/shared/ui/button';
 import {
@@ -15,19 +14,14 @@ import {
 } from '@/modules/typing-test';
 import { useSession } from '@/modules/session/session-provider';
 import { buildTestSession } from '@/modules/metrics/build-test-session';
-import { toOverallMetricsData } from '@/features/metrics/metrics-display-utils';
+import type { TestSession } from '@/modules/session/types';
 import { layoutClasses } from '@/shared/layout/layout-utils';
 import { cn } from '@/shared/lib/cn';
-import {
-  TypingTestProvider,
-  useTypingTestActions,
-  useTypingTestAnalytics,
-} from './typing-test-react';
+import { TypingTestProvider, useTypingTestActions, useTypingTestPhase } from './typing-test-react';
 
-const DynamicMetricsSheet = dynamic(
-  () => import('@/features/metrics/MetricsSheet').then((mod) => mod.default),
-  { ssr: false },
-);
+// Charts are not needed until there is a result to show.
+const StatsPanel = dynamic(() => import('@/features/metrics/StatsPanel'), { ssr: false });
+const TrendCards = dynamic(() => import('@/features/metrics/TrendCards'), { ssr: false });
 
 interface TestScreenProps {
   defaultTimer?: number;
@@ -51,51 +45,44 @@ function useDesktopViewport() {
   return useSyncExternalStore(subscribeToDesktopViewport, getDesktopViewportSnapshot, () => false);
 }
 
-interface CompletionSheetProps {
-  isOpen: boolean;
-  data: ReturnType<typeof useSession>['data'];
-  onOpenChange: (isOpen: boolean) => void;
-  onRestart: () => void;
-}
-
-/** Scoped so live analytics are only subscribed to while the completion sheet can show them. */
-function CompletionSheet({ data, isOpen, onOpenChange, onRestart }: CompletionSheetProps) {
-  const analytics = useTypingTestAnalytics();
-
-  return (
-    <DynamicMetricsSheet
-      open={isOpen}
-      onClose={() => onOpenChange(false)}
-      liveMetrics={analytics}
-      sessionData={data}
-      onRestart={onRestart}
-    />
-  );
-}
-
-interface TestScreenContentProps {
+interface DesktopTestScreenProps {
   config: TestConfig;
   onConfigChange: (config: TestConfig) => void;
   className: string;
-  isCompletionSheetOpen: boolean;
-  onCompletionSheetOpenChange: (isOpen: boolean) => void;
+  result: TestSession | null;
+  onResultDismiss: () => void;
 }
 
 function DesktopTestScreen({
   config,
   onConfigChange,
   className,
-  isCompletionSheetOpen,
-  onCompletionSheetOpenChange,
-}: TestScreenContentProps) {
+  result,
+  onResultDismiss,
+}: DesktopTestScreenProps) {
   const { data, isReady, hasSession } = useSession();
   const { restart } = useTypingTestActions();
+  const phase = useTypingTestPhase();
   const [isStatsOpen, setIsStatsOpen] = useState(false);
 
   const handleRestart = useCallback(() => {
     restart();
-    onCompletionSheetOpenChange(false);
-  }, [onCompletionSheetOpenChange, restart]);
+    onResultDismiss();
+  }, [onResultDismiss, restart]);
+
+  const closeStats = useCallback(() => setIsStatsOpen(false), []);
+
+  useEffect(() => {
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (document.querySelector('[role="dialog"], [role="menu"]')) return;
+      if (isStatsOpen) closeStats();
+      else handleRestart();
+    }
+
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [closeStats, handleRestart, isStatsOpen]);
 
   const showStatsTrigger = isReady && hasSession;
 
@@ -108,7 +95,9 @@ function DesktopTestScreen({
             variant="outline"
             size="icon"
             onClick={() => setIsStatsOpen((open) => !open)}
-            aria-expanded={isStatsOpen}
+            // Stats replace the typing area, so they wait until the running test ends.
+            disabled={phase === 'active'}
+            aria-pressed={isStatsOpen}
             aria-label={isStatsOpen ? 'Hide stats' : 'View stats'}
             className={cn(isStatsOpen && 'text-primary')}
           >
@@ -125,22 +114,31 @@ function DesktopTestScreen({
       >
         <TestIntro />
 
-        <TestPanel
-          config={config}
-          onConfigChange={onConfigChange}
-          onRestart={handleRestart}
-          className="w-full max-w-screen-2xl"
-        />
+        {isStatsOpen ? (
+          <StatsPanel
+            key="stats"
+            result={null}
+            data={data}
+            onDismiss={closeStats}
+            dismissLabel={result ? 'Back to result' : 'Back to test'}
+          />
+        ) : result ? (
+          <StatsPanel
+            key={result.testDate}
+            result={result}
+            data={data}
+            onDismiss={handleRestart}
+            dismissLabel="Restart"
+          />
+        ) : (
+          <TestPanel
+            config={config}
+            onConfigChange={onConfigChange}
+            onRestart={handleRestart}
+            className="w-full max-w-5xl"
+          />
+        )}
       </div>
-
-      <MetricsSheet open={isStatsOpen} sessionData={data} onClose={() => setIsStatsOpen(false)} />
-
-      <CompletionSheet
-        data={data}
-        isOpen={isCompletionSheetOpen}
-        onOpenChange={onCompletionSheetOpenChange}
-        onRestart={handleRestart}
-      />
     </AppShell>
   );
 }
@@ -151,15 +149,17 @@ function DesktopTypingTest({ defaultTimer = 60, className = '' }: TestScreenProp
     ...DEFAULT_TEST_CONFIG,
     timeSeconds: defaultTimer,
   }));
-  const [isCompletionSheetOpen, setIsMetricsModalOpen] = useState(false);
+  const [result, setResult] = useState<TestSession | null>(null);
 
   const handleFinished = useCallback(
     (snapshot: TypingTestFinishedSnapshot) => {
-      startTransition(() => setIsMetricsModalOpen(true));
-      recordTest(buildTestSession(snapshot, config));
+      const test = buildTestSession(snapshot, config);
+      setResult(test);
+      recordTest(test);
     },
     [recordTest, config],
   );
+  const dismissResult = useCallback(() => setResult(null), []);
 
   return (
     <TypingTestProvider config={config} onFinished={handleFinished}>
@@ -167,8 +167,8 @@ function DesktopTypingTest({ defaultTimer = 60, className = '' }: TestScreenProp
         config={config}
         onConfigChange={setConfig}
         className={className}
-        isCompletionSheetOpen={isCompletionSheetOpen}
-        onCompletionSheetOpenChange={setIsMetricsModalOpen}
+        result={result}
+        onResultDismiss={dismissResult}
       />
     </TypingTestProvider>
   );
@@ -176,11 +176,13 @@ function DesktopTypingTest({ defaultTimer = 60, className = '' }: TestScreenProp
 
 function MobileTestScreen({ className }: Pick<TestScreenProps, 'className'>) {
   const { data, isReady } = useSession();
-  const overallMetrics = data ? toOverallMetricsData(data.cumulative) : null;
+  const tests = data?.recentSessions;
 
   return (
     <AppShell className={className}>
-      <MobileDesktopNotice isReady={isReady} overallMetrics={overallMetrics} />
+      <MobileDesktopNotice isReady={isReady}>
+        {tests?.length ? <TrendCards tests={tests} className="flex flex-col gap-3" /> : null}
+      </MobileDesktopNotice>
     </AppShell>
   );
 }

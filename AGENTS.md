@@ -40,9 +40,9 @@ the `md` breakpoint and above unless the user explicitly changes that product
 decision.
 
 - Below `md`, `TestScreen` renders `MobileDesktopNotice` instead of the
-  interactive test surface and detailed metrics.
-- Mobile may show only the compact local progress summary: WPM average,
-  accuracy, and completed-test count.
+  interactive test surface.
+- Mobile shows the progress saved on that device as the WPM and accuracy cards.
+  It does not show the test, its settings, or per-key detail.
 - Don't autofocus the hidden typing input on mobile. `TypingSurface` checks
   that its input is visible before it moves focus, which prevents the software
   keyboard from opening.
@@ -61,8 +61,12 @@ The test itself is a state machine, not ad-hoc React state:
 ### Session & metrics
 
 - `src/modules/session/` persists the last test and cumulative stats. `session-provider.tsx` + `use-session.ts` expose `useSession()`; storage sits behind an adapter interface (`adapters/local-storage.ts`, `adapters/in-memory.ts` for tests).
-- `src/modules/metrics/build-test-session.ts` converts a finished typing-test snapshot into the session record. `resolve-display.ts` decides live-vs-cumulative metrics display policy.
-- `src/features/metrics/` renders these as `MetricsModal`/`MetricsDisplay`/charts (Recharts-based, lazy-loaded via `next/dynamic` in `TestScreen.tsx` since the modal isn't needed on first paint).
+- `src/modules/metrics/build-test-session.ts` converts a finished typing-test snapshot into the session record. `scores.ts` compares numbers with the user's own average (good / fair / low, neutral until 3 earlier tests).
+- `src/features/metrics/` renders results and stats in the page (`StatsPanel`, lazy-loaded via `next/dynamic` in `TestScreen.tsx`). Charts are bklit area charts, vendored in `src/shared/ui/charts/` and left out of lint.
+
+### Colors and drawings
+
+The violet brand color (`primary`) never judges a number; `good`, `fair` and `low` only do that (and `low` marks errors). `src/shared/ui/illustrations/` holds static SVG drawings colored by the theme.
 
 ### Word lists / reference text
 
@@ -71,3 +75,21 @@ The test itself is a state machine, not ad-hoc React state:
 ## Testing
 
 Tests are colocated with source as `*.test.ts`/`*.spec.ts`. Coverage is concentrated in `modules/` domain logic and a few `features/*-utils.ts` helpers; UI components themselves are not unit tested.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

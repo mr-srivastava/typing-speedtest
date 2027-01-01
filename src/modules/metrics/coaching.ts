@@ -5,7 +5,7 @@ export interface CoachingInsight {
   detail: string;
 }
 
-function matchesConfig(a: TestSession, b: TestSession): boolean {
+export function matchesConfig(a: TestSession, b: TestSession): boolean {
   if (a.config.mode !== b.config.mode) return false;
   if (a.config.mode === 'time' && a.config.timeSeconds !== b.config.timeSeconds) return false;
   if (a.config.mode === 'words' && a.config.wordCount !== b.config.wordCount) return false;
@@ -16,20 +16,12 @@ function matchesConfig(a: TestSession, b: TestSession): boolean {
   );
 }
 
-export function deriveBaseline(current: TestSession, recent: TestSession[]): number | undefined {
-  const comparable = recent.filter(
-    (test) => test.testDate !== current.testDate && matchesConfig(test, current),
-  );
-  if (comparable.length < 2) return undefined;
-  return Math.round(comparable.reduce((sum, test) => sum + test.wpm, 0) / comparable.length);
-}
-
 export function deriveCoachingInsight(test: TestSession): CoachingInsight {
-  const correctionCost = Math.max(0, test.rawWpm - test.wpm);
-  if (correctionCost >= 5) {
+  const mistakeCost = Math.max(0, test.rawWpm - test.wpm);
+  if (mistakeCost >= 5) {
     return {
-      title: 'Reduce correction cost',
-      detail: `${correctionCost} WPM was lost to corrections. Slow down slightly to keep more of your raw speed.`,
+      title: 'Cut uncorrected mistakes',
+      detail: `Mistakes left in the text cost ${mistakeCost} WPM. Try slowing down to catch them.`,
     };
   }
 
@@ -37,16 +29,16 @@ export function deriveCoachingInsight(test: TestSession): CoachingInsight {
   if (pace.finalAverageWpm + 8 < pace.earlyAverageWpm) {
     return {
       title: 'Finish with the same rhythm',
-      detail: `Your pace fell from ${pace.earlyAverageWpm} to ${pace.finalAverageWpm} raw WPM near the end. Aim for a calmer start.`,
+      detail: `Your pace fell from ${pace.earlyAverageWpm} to ${pace.finalAverageWpm} raw WPM near the end. Try to keep one pace.`,
     };
   }
 
-  const weakKey = Object.entries(test.letterAccuracy)
-    .filter(([, metrics]) => metrics.total >= 8)
-    .map(([key, metrics]) => ({
+  const weakKey = Object.entries(test.insights.keys)
+    .filter(([, { attempts }]) => attempts >= 8)
+    .map(([key, { correct, attempts }]) => ({
       key,
-      ...metrics,
-      accuracy: Math.round((metrics.correct / metrics.total) * 100),
+      total: attempts,
+      accuracy: Math.round((correct / attempts) * 100),
     }))
     .filter((metrics) => metrics.accuracy < 92)
     .sort((a, b) => a.accuracy - b.accuracy || b.total - a.total)[0];
@@ -61,14 +53,13 @@ export function deriveCoachingInsight(test: TestSession): CoachingInsight {
   const corrections = test.insights.correctionCount;
   if (corrections >= 4) {
     return {
-      title: 'Reduce correction cost',
-      detail: `${corrections} backspaces and a ${Math.max(0, test.rawWpm - test.wpm)} WPM gap suggest a steadier pace will improve your score.`,
+      title: 'Make fewer corrections',
+      detail: `You pressed backspace ${corrections} times. Try slowing down to make fewer corrections.`,
     };
   }
 
   return {
-    title: 'Keep this pace',
-    detail:
-      'Your speed and accuracy are balanced. Repeat this format to build a reliable baseline.',
+    title: 'Keep practicing',
+    detail: 'Take this test again to compare results.',
   };
 }

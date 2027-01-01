@@ -12,9 +12,7 @@ import React, {
 } from 'react';
 import {
   createTypingTest,
-  deriveLiveTypingAnalytics,
   getReferenceText,
-  type LiveTypingAnalytics,
   type TestConfig,
   type TypingTest,
   type TypingTestFinishedSnapshot,
@@ -97,9 +95,11 @@ export function useTypingTestState(): TypingTestState {
   return useSyncExternalStore(test.subscribe, test.getState, test.getState);
 }
 
-export function useTypingTestAnalytics(): LiveTypingAnalytics {
-  const state = useTypingTestState();
-  return useMemo(() => deriveLiveTypingAnalytics(state), [state]);
+/** Re-renders only when the phase changes, not on every keystroke. */
+export function useTypingTestPhase(): TypingTestState['phase'] {
+  const test = useTypingTest();
+  const getPhase = useCallback(() => test.getState().phase, [test]);
+  return useSyncExternalStore(test.subscribe, getPhase, getPhase);
 }
 
 export function useTypingTestActions() {

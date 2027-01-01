@@ -3,6 +3,7 @@ import React from 'react';
 import { Button } from '@/shared/ui/button';
 import Link from 'next/link';
 import ThemeToggle from '@/shared/ui/ThemeToggle';
+import LogoMark from '@/shared/ui/LogoMark';
 import { layoutClasses } from '@/shared/layout/layout-utils';
 import { cn } from '@/shared/lib/cn';
 
@@ -29,9 +30,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({ className = '', actions }) => {
           asChild
         >
           <Link href="/">
-            <span className="grid h-7 w-7 place-items-center border border-primary text-sm font-bold text-primary">
-              ›_
-            </span>
+            <LogoMark className="h-7 w-7" />
             <span className="w-max font-semibold whitespace-nowrap tracking-tight text-base md:text-lg">
               Octane Type
             </span>

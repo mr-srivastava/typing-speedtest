@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { calculateCurrentAccuracy, calculateWpm, resolveTestElapsedSeconds } from './scoring';
+import {
+  calculateCharacterAccuracy,
+  calculateCurrentAccuracy,
+  calculateWpm,
+  resolveTestElapsedSeconds,
+} from './scoring';
 
 describe('typing-test scoring', () => {
   it('preserves the five-character WPM convention', () => {
@@ -20,5 +25,12 @@ describe('typing-test scoring', () => {
   it('returns zero accuracy when no words have been attempted', () => {
     expect(calculateCurrentAccuracy(0, 0)).toBe(0);
     expect(calculateCurrentAccuracy(3, 4)).toBe(75);
+  });
+});
+
+describe('calculateCharacterAccuracy', () => {
+  it('is the share of typed characters that are correct', () => {
+    expect(calculateCharacterAccuracy(96, 100)).toBe(96);
+    expect(calculateCharacterAccuracy(0, 0)).toBe(0);
   });
 });

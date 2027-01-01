@@ -1,5 +1,4 @@
 import React from 'react';
-import { themeColorClasses } from '@/shared/lib/theme';
 import { cn } from '@/shared/lib/cn';
 
 interface TestIntroProps {
@@ -8,10 +7,9 @@ interface TestIntroProps {
 
 const TestIntro: React.FC<TestIntroProps> = ({ className = '' }) => {
   return (
-    <p className={cn('text-center text-sm text-muted-foreground', className)}>
-      A quiet place to practice typing with{' '}
-      <span className={cn('font-medium', themeColorClasses.primary)}>intention.</span>
-    </p>
+    <h1 className={cn('text-center text-sm text-muted-foreground', className)}>
+      Practice your typing speed.
+    </h1>
   );
 };
 

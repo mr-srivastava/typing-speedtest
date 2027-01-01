@@ -18,7 +18,7 @@ const TimerDisplay: React.FC<TimerDisplayProps> = ({
   mode = 'time',
   className = '',
 }) => {
-  const isNearExpiry = mode === 'time' && timer !== timerDuration && timer % MIN_IN_SEC <= 10;
+  const isNearExpiry = mode === 'time' && timer !== timerDuration && timer <= 10;
 
   function formatNumberWithTwoDigit(num: number) {
     return num.toLocaleString('en-US', {

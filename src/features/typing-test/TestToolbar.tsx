@@ -53,6 +53,9 @@ const TestToolbar: React.FC<TestToolbarProps> = ({
       >
         <ResetIcon className="h-4 w-4" />
         <span className="hidden sm:inline">Restart</span>
+        <kbd className="hidden rounded-sm bg-muted px-1.5 py-0.5 font-sans text-[10px] sm:inline">
+          esc
+        </kbd>
       </Button>
 
       <TimerDisplay
@@ -70,13 +73,13 @@ const TestToolbar: React.FC<TestToolbarProps> = ({
         aria-live="polite"
       >
         {hasLoadError ? (
-          <span className="text-destructive text-center truncate">
+          <span className="text-low text-center truncate">
             Unable to load text — restart to try again
           </span>
         ) : started ? (
           <>
             <span className="tabular-nums">
-              <span className="font-semibold text-primary">{wpm}</span>
+              <span className="font-semibold">{wpm}</span>
               <span className="text-muted-foreground ml-1">WPM</span>
             </span>
             <span className="text-muted-foreground hidden sm:inline">•</span>
@@ -93,9 +96,7 @@ const TestToolbar: React.FC<TestToolbarProps> = ({
             </span>
           </>
         ) : (
-          <span className="text-muted-foreground text-center truncate">
-            timer starts on your first keystroke
-          </span>
+          <span className="text-muted-foreground text-center truncate">Start typing to begin</span>
         )}
       </div>
     </div>

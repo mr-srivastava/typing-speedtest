@@ -19,7 +19,7 @@
     "*.config.js",
     "*.config.ts",
     "src/shared/ui/button.tsx",
-    "src/shared/ui/card.tsx",
+    "src/shared/ui/charts/**",
     "src/shared/ui/chart.tsx",
     "src/shared/ui/dropdown-menu.tsx",
     "src/shared/ui/textarea.tsx",

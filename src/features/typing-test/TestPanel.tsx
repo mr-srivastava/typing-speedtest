@@ -2,8 +2,13 @@ import React from 'react';
 import TestToolbar from '@/features/typing-test/TestToolbar';
 import TestSettingsBar from '@/features/typing-test/TestSettingsBar';
 import TypingSurface from '@/features/typing-test/TypingSurface';
-import { deriveLiveTypingAnalytics, type TestConfig } from '@/modules/typing-test';
+import {
+  calculateCharacterAccuracy,
+  deriveLiveTypingAnalytics,
+  type TestConfig,
+} from '@/modules/typing-test';
 import { cn } from '@/shared/lib/cn';
+import { EmptyTypeTray } from '@/shared/ui/illustrations';
 import { useTypingTestActions, useTypingTestState } from './typing-test-react';
 
 interface TestPanelProps {
@@ -29,6 +34,12 @@ const TestPanel: React.FC<TestPanelProps> = ({
 
   return (
     <div className={cn('flex w-full flex-col gap-1', className)}>
+      <TestSettingsBar
+        config={config}
+        onConfigChange={onConfigChange}
+        disabled={started}
+        className="mb-6"
+      />
       <TestToolbar
         timer={timer}
         timerDuration={timerDuration}
@@ -37,18 +48,23 @@ const TestPanel: React.FC<TestPanelProps> = ({
         phase={state.phase}
         onRestart={onRestart}
         wpm={analytics.wpm}
-        accuracy={analytics.accuracy}
+        accuracy={calculateCharacterAccuracy(analytics.correctChars, analytics.typedChars)}
         correctWords={state.correctWordCount}
       />
-      <TestSettingsBar config={config} onConfigChange={onConfigChange} disabled={started} />
-      <TypingSurface
-        referenceText={state.referenceText}
-        input={state.input}
-        onInputChange={setInput}
-        readOnly={finished || state.phase === 'loading' || state.phase === 'error'}
-        focusKey={state.referenceText}
-        className="mt-8 sm:mt-12"
-      />
+      {state.phase === 'error' ? (
+        <div className="mt-2 flex h-48 items-center justify-center">
+          <EmptyTypeTray className="w-72" />
+        </div>
+      ) : (
+        <TypingSurface
+          referenceText={state.referenceText}
+          input={state.input}
+          onInputChange={setInput}
+          readOnly={finished || state.phase === 'loading'}
+          focusKey={state.referenceText}
+          className="mt-2"
+        />
+      )}
     </div>
   );
 };
