@@ -13,13 +13,23 @@ function isCharEvent(event: TypingLogEvent): event is CharEvent {
   return event.type === 'char';
 }
 
-/** Per-second instantaneous WPM/raw-WPM, derived by bucketing char/backspace deltas into 1s windows. */
-export function deriveWpmSeries(log: TypingEventLog): WpmSeriesPoint[] {
+/**
+ * Per-second WPM/raw-WPM from char/backspace deltas. The last point takes every remaining event, so
+ * a keystroke landing as the timer fires never becomes a near-empty extra second.
+ * `durationSeconds` is set when a timed test ran out. It is ignored if typing went on more than a
+ * second past it, which means the countdown stalled (sleep, throttled tab).
+ */
+export function deriveWpmSeries(log: TypingEventLog, durationSeconds?: number): WpmSeriesPoint[] {
   if (log.length === 0) {
     return [];
   }
 
-  const totalSeconds = Math.max(1, Math.ceil(log[log.length - 1].t / 1000));
+  const lastMs = log[log.length - 1].t;
+  const onTime = durationSeconds !== undefined && lastMs <= durationSeconds * 1000 + 1000;
+  const endMs = onTime ? durationSeconds * 1000 : lastMs;
+  // A final fragment under half a second joins the second before it.
+  const totalSeconds = Math.max(1, Math.round(endMs / 1000));
+  const lastWindowSeconds = totalSeconds === 1 ? 1 : (endMs - (totalSeconds - 1) * 1000) / 1000;
 
   let typedChars = 0;
   let correctChars = 0;
@@ -30,7 +40,9 @@ export function deriveWpmSeries(log: TypingEventLog): WpmSeriesPoint[] {
   const series: WpmSeriesPoint[] = [];
 
   for (let second = 1; second <= totalSeconds; second++) {
-    const boundaryMs = second * 1000;
+    const isLast = second === totalSeconds;
+    const boundaryMs = isLast ? Infinity : second * 1000;
+    const windowSeconds = isLast ? lastWindowSeconds : 1;
 
     while (eventIndex < log.length && log[eventIndex].t <= boundaryMs) {
       const event = log[eventIndex];
@@ -51,8 +63,8 @@ export function deriveWpmSeries(log: TypingEventLog): WpmSeriesPoint[] {
 
     series.push({
       second,
-      wpm: calculateWpm(deltaCorrect, 1),
-      rawWpm: calculateWpm(deltaTyped, 1),
+      wpm: calculateWpm(deltaCorrect, windowSeconds),
+      rawWpm: calculateWpm(deltaTyped, windowSeconds),
     });
   }
 

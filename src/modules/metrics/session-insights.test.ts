@@ -41,3 +41,13 @@ describe('deriveTestInsights', () => {
     expect(insights.keys?.m?.errorPairs).toEqual([{ expected: 'm', typed: 'x', count: 1 }]);
   });
 });
+
+describe('deriveTestInsights at the end of a test', () => {
+  it('counts keystrokes after the last second in the last second', () => {
+    const insights = deriveTestInsights(
+      [{ type: 'char', t: 1010, char: 'a', expected: 'a', correct: true }],
+      [{ second: 1, wpm: 12, rawWpm: 12 }],
+    );
+    expect(insights.pace[0].typedChars).toBe(1);
+  });
+});

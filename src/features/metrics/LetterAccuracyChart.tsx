@@ -11,11 +11,16 @@ import { motion as motionTokens, size, space } from '@/shared/lib/tokens';
 
 interface LetterAccuracyChartProps {
   letterAccuracyData: Record<string, LetterMetrics>;
-  /** Bigger keys and spacing for spacious, full-screen layouts */
-  large?: boolean;
   keyTelemetry?: Record<string, KeyTelemetry>;
   className?: string;
 }
+
+const legendItems = [
+  { label: '92% or more', colorClass: accuracyLegendData.aboveAverage.colorClass },
+  { label: '80–91%', colorClass: accuracyLegendData.nearAverage.colorClass },
+  { label: 'Under 80%', colorClass: accuracyLegendData.belowAverage.colorClass },
+];
+const legendClasses = getLegendItemClasses('medium');
 
 const keyboardLayout = [
   ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
@@ -30,7 +35,6 @@ function formatAccuracy(correct: number, total: number): string {
 
 const LetterAccuracyChart: React.FC<LetterAccuracyChartProps> = ({
   letterAccuracyData,
-  large = false,
   keyTelemetry,
   className = '',
 }) => {
@@ -39,13 +43,7 @@ const LetterAccuracyChart: React.FC<LetterAccuracyChartProps> = ({
   const [hoveredLetter, setHoveredLetter] = useState<string | null>(null);
   const entranceEase = [0.4, 0, 0.2, 1] as const;
 
-  const fadeTransition = (delay = 0) => ({
-    duration: reduceMotion ? 0.15 : 0.25,
-    delay: reduceMotion ? 0 : delay,
-    ease: entranceEase,
-  });
-
-  const slideTransition = (delay = 0) => ({
+  const transition = (delay = 0) => ({
     duration: reduceMotion ? 0.15 : 0.25,
     delay: reduceMotion ? 0 : delay,
     ease: entranceEase,
@@ -64,9 +62,9 @@ const LetterAccuracyChart: React.FC<LetterAccuracyChartProps> = ({
   const getAccuracyColor = (correct: number, total: number) => {
     if (total < 5) return 'bg-muted text-muted-foreground';
     const accuracy = (correct / total) * 100;
-    if (accuracy >= 92) return 'bg-success/80 text-on-status';
+    if (accuracy >= 92) return 'bg-success text-on-status';
     if (accuracy >= 80) return 'bg-warning text-on-status';
-    return 'bg-destructive/80 text-on-status';
+    return 'bg-destructive text-on-status';
   };
 
   const handleSelectLetter = (letter: string) => {
@@ -92,16 +90,15 @@ const LetterAccuracyChart: React.FC<LetterAccuracyChartProps> = ({
         onFocus={() => setHoveredLetter(letter)}
         onBlur={() => setHoveredLetter((current) => (current === letter ? null : current))}
         className={cn(
-          large ? size.keyLarge : size.key,
-          'typing-face cursor-pointer font-semibold opacity-80',
-          large ? 'text-sm' : 'text-xs',
+          size.key,
+          'typing-face cursor-pointer text-xs font-semibold',
           motionTokens.transitionUi,
-          'fine-hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card',
           'rounded-sm',
           layoutClasses.flexCenter,
           getAccuracyColor(metrics.correct, metrics.total),
-          isHovered && 'opacity-100 ring-1 ring-foreground/35 ring-offset-1 ring-offset-card',
-          isSelected && 'opacity-100 ring-2 ring-foreground/70 ring-offset-2 ring-offset-card',
+          isHovered && 'ring-1 ring-foreground/35 ring-offset-1 ring-offset-card',
+          isSelected && 'ring-2 ring-foreground/70 ring-offset-2 ring-offset-card',
         )}
       >
         {letter.toUpperCase()}
@@ -114,14 +111,14 @@ const LetterAccuracyChart: React.FC<LetterAccuracyChartProps> = ({
       key={rowIndex}
       className={cn(
         'flex justify-center',
-        large ? space.loose : space.comfortable,
+        space.comfortable,
         rowIndex === 1 && 'translate-x-3',
         rowIndex === 2 && 'translate-x-6',
         'mb-3',
       )}
       initial={slideInitial}
       animate={slideAnimate}
-      transition={slideTransition(0.04 * rowIndex)}
+      transition={transition(0.04 * rowIndex)}
     >
       {row.map(renderKey)}
     </motion.div>
@@ -141,7 +138,7 @@ const LetterAccuracyChart: React.FC<LetterAccuracyChartProps> = ({
           className="text-muted-foreground text-sm"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={fadeTransition()}
+          transition={transition()}
         >
           No letter-level accuracy data available for this view.
         </motion.div>
@@ -155,13 +152,10 @@ const LetterAccuracyChart: React.FC<LetterAccuracyChartProps> = ({
         className="text-center mb-3"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={fadeTransition(0.08)}
+        transition={transition(0.08)}
       >
-        <p className="text-[10px] font-medium tracking-[0.18em] text-muted-foreground uppercase">
-          Key accuracy
-        </p>
         <p className="text-xs text-muted-foreground mt-1">
-          Grey needs 5 presses · Hover to preview, click to pin
+          Grey: fewer than 5 presses · Hover to preview, click to pin
         </p>
       </motion.div>
 
@@ -169,7 +163,7 @@ const LetterAccuracyChart: React.FC<LetterAccuracyChartProps> = ({
         className="mb-4 px-2 py-1"
         initial={slideInitial}
         animate={slideAnimate}
-        transition={slideTransition(0.04)}
+        transition={transition(0.04)}
         onMouseLeave={() => setHoveredLetter(null)}
       >
         {keyboardLayout.map(renderKeyboardRow)}
@@ -203,9 +197,8 @@ const LetterAccuracyChart: React.FC<LetterAccuracyChartProps> = ({
             </div>
             {keyTelemetry?.[activeLetter]?.errorPairs[0] ? (
               <div className="mt-1 text-xs text-muted-foreground">
-                Most often: {activeLetter.toUpperCase()} →{' '}
-                {keyTelemetry[activeLetter].errorPairs[0].typed.toUpperCase()} (
-                {keyTelemetry[activeLetter].errorPairs[0].count}×)
+                Most often typed: {keyTelemetry[activeLetter].errorPairs[0].typed.toUpperCase()} (
+                {keyTelemetry[activeLetter].errorPairs[0].count})
               </div>
             ) : null}
           </div>
@@ -218,41 +211,21 @@ const LetterAccuracyChart: React.FC<LetterAccuracyChartProps> = ({
         className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm"
         initial={slideInitial}
         animate={slideAnimate}
-        transition={slideTransition(0.12)}
+        transition={transition(0.12)}
       >
-        <div className={getLegendItemClasses('medium').container}>
-          <div
-            className={cn(
-              getLegendItemClasses('medium').icon,
-              'rounded-full',
-              accuracyLegendData.aboveAverage.colorClass,
-              getLegendItemClasses('medium').spacing,
-            )}
-          />
-          <span>Solid</span>
-        </div>
-        <div className={getLegendItemClasses('medium').container}>
-          <div
-            className={cn(
-              getLegendItemClasses('medium').icon,
-              'rounded-full',
-              accuracyLegendData.nearAverage.colorClass,
-              getLegendItemClasses('medium').spacing,
-            )}
-          />
-          <span>Inconsistent</span>
-        </div>
-        <div className={getLegendItemClasses('medium').container}>
-          <div
-            className={cn(
-              getLegendItemClasses('medium').icon,
-              'rounded-full',
-              accuracyLegendData.belowAverage.colorClass,
-              getLegendItemClasses('medium').spacing,
-            )}
-          />
-          <span>Weak</span>
-        </div>
+        {legendItems.map((item) => (
+          <div key={item.label} className={legendClasses.container}>
+            <div
+              className={cn(
+                legendClasses.icon,
+                'rounded-full',
+                item.colorClass,
+                legendClasses.spacing,
+              )}
+            />
+            <span>{item.label}</span>
+          </div>
+        ))}
       </motion.div>
     </div>
   );

@@ -9,7 +9,6 @@ export const space = {
   inline: 'gap-2',
   comfortable: 'gap-3',
   section: 'gap-4',
-  loose: 'gap-6',
 } as const;
 
 export const pad = {
@@ -38,7 +37,6 @@ export const size = {
   iconSm: 'h-3 w-3',
   icon: 'h-4 w-4',
   key: 'h-8 w-8',
-  keyLarge: 'h-10 w-10',
   cta: 'min-h-12 min-w-60',
   typingMin: 'min-h-48',
   detailStrip: 'min-h-16',

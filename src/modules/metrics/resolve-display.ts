@@ -1,6 +1,7 @@
 import type { EnhancedStoredData } from '@/modules/session/types';
 import type { LetterMetrics } from '@/modules/typing-test';
 import type { LiveTestMetrics, MetricsDisplayModel, MetricsPreference, MetricsView } from './types';
+import { formatTimeSpent } from '@/shared/lib/format';
 import { deriveBaseline, deriveCoachingInsight } from './coaching';
 
 const EMPTY_LIVE: LiveTestMetrics = {
@@ -18,42 +19,12 @@ const EMPTY_LIVE: LiveTestMetrics = {
 };
 
 function resolveView(
-  session: EnhancedStoredData | null,
-  preference: MetricsPreference,
-  locked: boolean,
-): MetricsView {
-  const canToggle = Boolean(session && session.cumulative.totalTests >= 2);
-
-  if (locked) {
-    if (preference === 'cumulative') return { scope: 'cumulative' };
-    return { scope: 'live' };
-  }
-
-  if (canToggle) {
-    if (preference === 'cumulative') {
-      return { scope: 'toggle', initial: 'cumulative' };
-    }
-    return { scope: 'toggle', initial: 'live' };
-  }
-
-  if (preference === 'cumulative') {
-    return { scope: 'cumulative' };
-  }
-
-  return { scope: 'live' };
-}
-
-function resolveShowingCumulative(
-  view: MetricsView,
   preference: MetricsPreference,
   canToggle: boolean,
-): boolean {
-  if (view.scope === 'cumulative') return true;
-  if (view.scope === 'live') return false;
-  // toggle
-  if (preference === 'cumulative' && canToggle) return true;
-  if (preference === 'live') return false;
-  return view.initial === 'cumulative' && canToggle;
+  locked: boolean,
+): MetricsView {
+  const scope = preference === 'cumulative' ? 'cumulative' : 'live';
+  return canToggle && !locked ? { scope: 'toggle', initial: scope } : { scope };
 }
 
 function generateStatsTitle(
@@ -62,8 +33,7 @@ function generateStatsTitle(
 ): string | null {
   if (showingCumulative && session) {
     const { totalTests, totalTimeSpent } = session.cumulative;
-    const totalMinutes = Math.round(totalTimeSpent / 60);
-    return `${totalTests} tests • ${totalMinutes} minutes total`;
+    return `${totalTests} tests • ${formatTimeSpent(totalTimeSpent)} practiced`;
   }
   return null;
 }
@@ -96,16 +66,13 @@ export function resolveMetricsDisplay(input: {
   const locked = input.locked ?? false;
   const session = input.session;
   const canToggle = Boolean(session && session.cumulative.totalTests >= 2);
-  const view = resolveView(session, preference, locked);
-  const showingCumulative = resolveShowingCumulative(view, preference, canToggle);
+  const view = resolveView(preference, canToggle, locked);
+  const showingCumulative = preference === 'cumulative';
 
-  const wpm = showingCumulative && session ? session.cumulative.weightedWPM : live.wpm;
-
-  const rawWpm = showingCumulative && session ? session.cumulative.weightedRawWPM : live.rawWpm;
-
-  const accuracy =
-    showingCumulative && session ? session.cumulative.weightedAccuracy : live.accuracy;
-
+  const cumulative = showingCumulative ? session?.cumulative : undefined;
+  const wpm = cumulative ? cumulative.weightedWPM : live.wpm;
+  const rawWpm = cumulative ? cumulative.weightedRawWPM : live.rawWpm;
+  const accuracy = cumulative ? cumulative.weightedAccuracy : live.accuracy;
   const consistency = showingCumulative
     ? session?.cumulative.weightedConsistency
     : live.consistency;
@@ -143,7 +110,7 @@ export function resolveMetricsDisplay(input: {
       ? deriveBaseline(activeSession, session?.recentSessions ?? [])
       : undefined,
     coaching: activeSession ? deriveCoachingInsight(activeSession) : undefined,
-    correctionCost: Math.max(0, rawWpm - wpm),
+    mistakeCost: Math.max(0, rawWpm - wpm),
     paceBuckets: activeSession?.insights.pace,
     keyTelemetry: activeSession?.insights.keys,
     correctionClusters: activeSession?.insights.correctionClusters,

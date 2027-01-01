@@ -1,11 +1,16 @@
 'use client';
-import React, { startTransition, useCallback, useState, useSyncExternalStore } from 'react';
+import React, {
+  startTransition,
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import dynamic from 'next/dynamic';
 import { BarChartIcon } from '@radix-ui/react-icons';
 import TestPanel from '@/features/typing-test/TestPanel';
 import TestIntro from '@/features/home/TestIntro';
 import MobileDesktopNotice from '@/features/home/MobileDesktopNotice';
-import MetricsSheet from '@/features/metrics/MetricsSheet';
 import { AppShell } from '@/shared/layout/AppShell';
 import { Button } from '@/shared/ui/button';
 import {
@@ -24,10 +29,7 @@ import {
   useTypingTestAnalytics,
 } from './typing-test-react';
 
-const DynamicMetricsSheet = dynamic(
-  () => import('@/features/metrics/MetricsSheet').then((mod) => mod.default),
-  { ssr: false },
-);
+const MetricsSheet = dynamic(() => import('@/features/metrics/MetricsSheet'), { ssr: false });
 
 interface TestScreenProps {
   defaultTimer?: number;
@@ -63,7 +65,7 @@ function CompletionSheet({ data, isOpen, onOpenChange, onRestart }: CompletionSh
   const analytics = useTypingTestAnalytics();
 
   return (
-    <DynamicMetricsSheet
+    <MetricsSheet
       open={isOpen}
       onClose={() => onOpenChange(false)}
       liveMetrics={analytics}
@@ -97,6 +99,17 @@ function DesktopTestScreen({
     onCompletionSheetOpenChange(false);
   }, [onCompletionSheetOpenChange, restart]);
 
+  useEffect(() => {
+    function restartOnEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (document.querySelector('[role="dialog"], [role="menu"]')) return;
+      handleRestart();
+    }
+
+    window.addEventListener('keydown', restartOnEscape);
+    return () => window.removeEventListener('keydown', restartOnEscape);
+  }, [handleRestart]);
+
   const showStatsTrigger = isReady && hasSession;
 
   return (
@@ -129,7 +142,7 @@ function DesktopTestScreen({
           config={config}
           onConfigChange={onConfigChange}
           onRestart={handleRestart}
-          className="w-full max-w-screen-2xl"
+          className="w-full max-w-5xl"
         />
       </div>
 
@@ -151,11 +164,11 @@ function DesktopTypingTest({ defaultTimer = 60, className = '' }: TestScreenProp
     ...DEFAULT_TEST_CONFIG,
     timeSeconds: defaultTimer,
   }));
-  const [isCompletionSheetOpen, setIsMetricsModalOpen] = useState(false);
+  const [isCompletionSheetOpen, setIsCompletionSheetOpen] = useState(false);
 
   const handleFinished = useCallback(
     (snapshot: TypingTestFinishedSnapshot) => {
-      startTransition(() => setIsMetricsModalOpen(true));
+      startTransition(() => setIsCompletionSheetOpen(true));
       recordTest(buildTestSession(snapshot, config));
     },
     [recordTest, config],
@@ -168,7 +181,7 @@ function DesktopTypingTest({ defaultTimer = 60, className = '' }: TestScreenProp
         onConfigChange={setConfig}
         className={className}
         isCompletionSheetOpen={isCompletionSheetOpen}
-        onCompletionSheetOpenChange={setIsMetricsModalOpen}
+        onCompletionSheetOpenChange={setIsCompletionSheetOpen}
       />
     </TypingTestProvider>
   );

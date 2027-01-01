@@ -35,7 +35,7 @@ export interface MetricsDisplayModel {
   wpmSeries?: WpmSeriesPoint[];
   baselineWpm?: number;
   coaching?: CoachingInsight;
-  correctionCost: number;
+  mistakeCost: number;
   paceBuckets?: PaceBucket[];
   keyTelemetry?: Record<string, KeyTelemetry>;
   correctionClusters?: CorrectionCluster[];

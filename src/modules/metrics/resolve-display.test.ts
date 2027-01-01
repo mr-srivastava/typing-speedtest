@@ -157,7 +157,7 @@ describe('resolveMetricsDisplay', () => {
       a: { correct: 20, total: 22 },
       b: { correct: 5, total: 5 },
     });
-    expect(model.statsTitle).toBe('3 tests • 2 minutes total');
+    expect(model.statsTitle).toBe('3 tests • 2m practiced');
     // cumulative view: consistency comes from the weighted average, but there's no sensible
     // per-second history to chart across multiple tests
     expect(model.consistency).toBe(75);

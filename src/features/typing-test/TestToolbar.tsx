@@ -53,6 +53,9 @@ const TestToolbar: React.FC<TestToolbarProps> = ({
       >
         <ResetIcon className="h-4 w-4" />
         <span className="hidden sm:inline">Restart</span>
+        <kbd className="hidden rounded-sm bg-muted px-1.5 py-0.5 font-sans text-[10px] sm:inline">
+          esc
+        </kbd>
       </Button>
 
       <TimerDisplay
@@ -93,9 +96,7 @@ const TestToolbar: React.FC<TestToolbarProps> = ({
             </span>
           </>
         ) : (
-          <span className="text-muted-foreground text-center truncate">
-            timer starts on your first keystroke
-          </span>
+          <span className="text-muted-foreground text-center truncate">Start typing to begin</span>
         )}
       </div>
     </div>

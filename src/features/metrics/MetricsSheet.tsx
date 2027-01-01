@@ -40,7 +40,7 @@ function ViewToggle({ showCumulative, onToggle, totalTests }: ViewToggleProps) {
             : 'text-muted-foreground hover:text-foreground',
         )}
       >
-        This Test
+        This test
       </Button>
 
       <span className="mx-2 h-4 w-px bg-border" aria-hidden />
@@ -57,7 +57,7 @@ function ViewToggle({ showCumulative, onToggle, totalTests }: ViewToggleProps) {
             : 'text-muted-foreground hover:text-foreground',
         )}
       >
-        All Tests ({totalTests})
+        All tests ({totalTests})
       </Button>
     </div>
   );
@@ -95,15 +95,12 @@ const MetricsSheet: React.FC<MetricsSheetProps> = ({
 }) => {
   const reduceMotion = useReducedMotion();
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const restartButtonRef = useRef<HTMLButtonElement | null>(null);
   const [preference, setPreference] = useState<MetricsPreference>('auto');
   const hasLiveMetrics = Boolean(liveMetrics);
 
   useEffect(() => {
-    if (open) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'auto';
-    }
+    document.body.style.overflow = open ? 'hidden' : 'auto';
     return () => {
       document.body.style.overflow = 'auto';
     };
@@ -120,11 +117,18 @@ const MetricsSheet: React.FC<MetricsSheetProps> = ({
         ) ?? [],
       );
 
-    getFocusable()[0]?.focus();
+    panelRef.current?.focus();
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
+        event.preventDefault();
         onClose();
+        return;
+      }
+
+      if (event.key === 'Enter' && event.target === panelRef.current) {
+        event.preventDefault();
+        restartButtonRef.current?.click();
         return;
       }
 
@@ -136,7 +140,8 @@ const MetricsSheet: React.FC<MetricsSheetProps> = ({
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
 
-      if (event.shiftKey && document.activeElement === first) {
+      const onPanel = document.activeElement === panelRef.current;
+      if (event.shiftKey && (onPanel || document.activeElement === first)) {
         event.preventDefault();
         last.focus();
       } else if (!event.shiftKey && document.activeElement === last) {
@@ -163,11 +168,10 @@ const MetricsSheet: React.FC<MetricsSheetProps> = ({
     [liveMetrics, sessionData, preference, hasLiveMetrics],
   );
 
-  const eyebrow = hasLiveMetrics ? null : 'practice record';
   const title = hasLiveMetrics ? getMetricsSheetTitle(model, { hasLiveMetrics }) : 'Your stats';
   const subtitle = hasLiveMetrics
-    ? title === 'Test Complete'
-      ? `${model.wpm} adjusted WPM · ${model.characterAccuracy}% character accuracy`
+    ? title === 'Test complete'
+      ? `${model.wpm} WPM · ${model.characterAccuracy}% accuracy`
       : model.statsTitle
     : null;
   const glanceMetrics =
@@ -187,6 +191,7 @@ const MetricsSheet: React.FC<MetricsSheetProps> = ({
           key="metrics-sheet"
           role="dialog"
           aria-modal="true"
+          tabIndex={-1}
           aria-label={hasLiveMetrics ? 'Test results' : 'Your stats'}
           initial={{ opacity: reduceMotion ? 0 : 1, transform: `translateX(${closedX})` }}
           animate={{ opacity: 1, transform: 'translateX(0%)' }}
@@ -195,7 +200,10 @@ const MetricsSheet: React.FC<MetricsSheetProps> = ({
             duration: reduceMotion ? 0.15 : motionTokens.durationModal,
             ease: reduceMotion ? motionTokens.easeOut : [0.4, 0, 0.2, 1],
           }}
-          className={cn('fixed inset-0 z-30 flex h-dvh w-screen flex-col bg-card', className)}
+          className={cn(
+            'fixed inset-0 z-30 flex h-dvh w-screen flex-col bg-card focus:outline-none',
+            className,
+          )}
         >
           <div className="flex w-full flex-1 flex-col overflow-y-auto p-4 sm:p-6">
             <div
@@ -206,11 +214,6 @@ const MetricsSheet: React.FC<MetricsSheetProps> = ({
             >
               <div className="mb-4 flex items-start justify-between gap-4 sm:mb-5">
                 <div className="min-w-0">
-                  {eyebrow ? (
-                    <p className="typing-face text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
-                      {eyebrow}
-                    </p>
-                  ) : null}
                   <h2
                     className={cn(
                       'mt-1 font-semibold leading-tight tracking-tight',
@@ -233,7 +236,7 @@ const MetricsSheet: React.FC<MetricsSheetProps> = ({
                   variant="ghost"
                   size="icon"
                   onClick={onClose}
-                  aria-label={hasLiveMetrics ? 'Close' : 'Hide stats'}
+                  aria-label="Close"
                   className="shrink-0"
                 >
                   <Cross2Icon className="h-4 w-4" />
@@ -260,11 +263,20 @@ const MetricsSheet: React.FC<MetricsSheetProps> = ({
             <div className="shrink-0 p-4 sm:px-6">
               <div className={cn('mx-auto flex w-full justify-end gap-3', width.panel)}>
                 {isRestartAction ? (
+                  <p className="mr-auto self-center text-xs text-muted-foreground">
+                    Press Enter to restart
+                  </p>
+                ) : null}
+                {isRestartAction ? (
                   <Button variant="ghost" onClick={onClose}>
                     Close
                   </Button>
                 ) : null}
-                <Button onClick={isRestartAction ? onRestart : onClose} className="min-w-28">
+                <Button
+                  ref={isRestartAction ? restartButtonRef : undefined}
+                  onClick={isRestartAction ? onRestart : onClose}
+                  className="min-w-28"
+                >
                   {actionLabel}
                 </Button>
               </div>

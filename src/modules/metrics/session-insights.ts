@@ -11,7 +11,8 @@ function createPaceBuckets(log: TypingEventLog, series: WpmSeriesPoint[]): PaceB
     adjustedWpm: point.wpm,
   }));
   for (const event of log) {
-    const bucket = buckets[Math.max(0, Math.ceil(event.t / 1000) - 1)];
+    const second = Math.max(0, Math.ceil(event.t / 1000) - 1);
+    const bucket = buckets[Math.min(second, buckets.length - 1)];
     if (!bucket) continue;
     if (event.type === 'backspace') bucket.backspaces++;
     else {

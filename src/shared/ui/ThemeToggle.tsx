@@ -30,7 +30,7 @@ const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '' }) => {
           variant="outline"
           size="icon"
           className={cn('relative', className)}
-          aria-label="Toggle theme"
+          aria-label="Change theme"
           suppressHydrationWarning
         >
           <lightThemeOption.icon

@@ -41,7 +41,9 @@ export const accuracyLegendData = {
 };
 
 export const getAccuracyColorClass = (isCorrect: boolean): string => {
-  return isCorrect ? themeColorClasses.successBg : themeColorClasses.dangerBg;
+  return isCorrect
+    ? 'text-foreground'
+    : 'text-danger bg-danger/10 underline decoration-2 underline-offset-4';
 };
 
 export const getTimerWarningClass = (isNearExpiry: boolean): string => {

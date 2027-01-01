@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { calculateCharacterAccuracy } from '@/modules/typing-test';
 import type { TestSession } from '@/modules/session/types';
 import { cn } from '@/shared/lib/cn';
 
@@ -13,9 +14,9 @@ const filters: Array<{ value: Filter; label: string }> = [
   { value: 'numbers', label: 'Numbers' },
 ];
 
-function Sparkline({ values, color }: { values: number[]; color: string }) {
+function Sparkline({ values, color, unit }: { values: number[]; color: string; unit: string }) {
   if (values.length < 2)
-    return <span className="text-xs text-muted-foreground">Need 2+ tests</span>;
+    return <span className="text-xs text-muted-foreground">Take 2 tests to see a trend</span>;
   const min = Math.min(...values);
   const max = Math.max(...values);
   const points = values
@@ -26,20 +27,26 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
     })
     .join(' ');
   return (
-    <svg
-      viewBox="0 0 100 100"
-      className="h-10 w-full"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      <polyline
-        points={points}
-        fill="none"
-        stroke={color}
-        strokeWidth="3"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
+    <>
+      <p className="text-sm tabular-nums">
+        {values[0]} to {values[values.length - 1]}
+        {unit}
+      </p>
+      <svg
+        viewBox="0 0 100 100"
+        className="h-10 w-full"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <polyline
+          points={points}
+          fill="none"
+          stroke={color}
+          strokeWidth="3"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+    </>
   );
 }
 
@@ -65,13 +72,13 @@ export default function PracticeRecord({ sessions }: { sessions: TestSession[] }
     const errors = new Map<string, number>();
     for (const session of filtered) {
       for (const pair of session.insights.errorPairs) {
-        const key = `${pair.expected}→${pair.typed}`;
+        const key = `${pair.typed.toUpperCase()} instead of ${pair.expected.toUpperCase()}`;
         errors.set(key, (errors.get(key) ?? 0) + pair.count);
       }
     }
     return [...errors.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
   }, [filtered]);
-  const correctionCost = filtered.length
+  const mistakeCost = filtered.length
     ? Math.round(
         filtered.reduce((sum, session) => sum + Math.max(0, session.rawWpm - session.wpm), 0) /
           filtered.length,
@@ -81,13 +88,13 @@ export default function PracticeRecord({ sessions }: { sessions: TestSession[] }
   return (
     <section
       className="mx-auto max-w-2xl border-t border-border/70 pt-4 text-left"
-      aria-label="Practice record"
+      aria-label="Recent tests"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[10px] font-medium tracking-[0.18em] text-muted-foreground uppercase">
-          Practice record
+          {sessions.length === 1 ? 'Last test' : `Last ${sessions.length} tests`}
         </p>
-        <div className="flex flex-wrap gap-1" role="group" aria-label="Filter practice record">
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Filter recent tests">
           {filters.map((item) => (
             <button
               key={item.value}
@@ -106,38 +113,42 @@ export default function PracticeRecord({ sessions }: { sessions: TestSession[] }
         </div>
       </div>
       {filtered.length === 0 ? (
-        <p className="mt-3 text-sm text-muted-foreground">
-          Complete tests in this format to build your record.
-        </p>
+        <p className="mt-3 text-sm text-muted-foreground">No tests match this filter yet.</p>
       ) : (
         <div className="mt-3 grid gap-4 sm:grid-cols-3">
           <div>
-            <p className="text-xs text-muted-foreground">Adjusted WPM</p>
+            <p className="text-xs text-muted-foreground">WPM</p>
             <Sparkline
               values={filtered.map((session) => session.wpm)}
               color="hsl(var(--primary))"
+              unit=" WPM"
             />
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Accuracy</p>
             <Sparkline
-              values={filtered.map((session) => session.accuracy)}
+              values={filtered.map((session) =>
+                calculateCharacterAccuracy(
+                  session.counters.correctChars,
+                  session.counters.typedChars,
+                ),
+              )}
               color="hsl(var(--success))"
+              unit="%"
             />
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Correction cost</p>
+            <p className="text-xs text-muted-foreground">Mistakes cost</p>
             <p className="mt-2 text-xl font-semibold tabular-nums">
-              −{correctionCost}{' '}
-              <span className="text-xs font-normal text-muted-foreground">WPM avg</span>
+              {mistakeCost}{' '}
+              <span className="text-xs font-normal text-muted-foreground">WPM on average</span>
             </p>
           </div>
         </div>
       )}
       {problems.length > 0 ? (
         <p className="mt-3 text-xs text-muted-foreground">
-          Most common slips:{' '}
-          {problems.map(([pair, count]) => `${pair.toUpperCase()} ${count}×`).join(' · ')}
+          Common mistakes: {problems.map(([pair, count]) => `${pair} (${count})`).join(' · ')}
         </p>
       ) : null}
     </section>

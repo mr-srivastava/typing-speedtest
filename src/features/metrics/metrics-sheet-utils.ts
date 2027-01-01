@@ -5,10 +5,10 @@ export function getMetricsSheetTitle(
   options: { hasLiveMetrics: boolean },
 ): string {
   if (model.view.scope === 'live' || (!model.showingCumulative && options.hasLiveMetrics)) {
-    return 'Test Complete';
+    return 'Test complete';
   }
 
-  return 'Metrics';
+  return 'Your stats';
 }
 
 export function getMetricsSheetActionLabel(model: MetricsDisplayModel): string {

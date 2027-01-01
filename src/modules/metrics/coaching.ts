@@ -25,11 +25,11 @@ export function deriveBaseline(current: TestSession, recent: TestSession[]): num
 }
 
 export function deriveCoachingInsight(test: TestSession): CoachingInsight {
-  const correctionCost = Math.max(0, test.rawWpm - test.wpm);
-  if (correctionCost >= 5) {
+  const mistakeCost = Math.max(0, test.rawWpm - test.wpm);
+  if (mistakeCost >= 5) {
     return {
-      title: 'Reduce correction cost',
-      detail: `${correctionCost} WPM was lost to corrections. Slow down slightly to keep more of your raw speed.`,
+      title: 'Cut uncorrected mistakes',
+      detail: `Mistakes left in the text cost ${mistakeCost} WPM. Try slowing down to catch them.`,
     };
   }
 
@@ -37,7 +37,7 @@ export function deriveCoachingInsight(test: TestSession): CoachingInsight {
   if (pace.finalAverageWpm + 8 < pace.earlyAverageWpm) {
     return {
       title: 'Finish with the same rhythm',
-      detail: `Your pace fell from ${pace.earlyAverageWpm} to ${pace.finalAverageWpm} raw WPM near the end. Aim for a calmer start.`,
+      detail: `Your pace fell from ${pace.earlyAverageWpm} to ${pace.finalAverageWpm} raw WPM near the end. Try to keep one pace.`,
     };
   }
 
@@ -61,14 +61,13 @@ export function deriveCoachingInsight(test: TestSession): CoachingInsight {
   const corrections = test.insights.correctionCount;
   if (corrections >= 4) {
     return {
-      title: 'Reduce correction cost',
-      detail: `${corrections} backspaces and a ${Math.max(0, test.rawWpm - test.wpm)} WPM gap suggest a steadier pace will improve your score.`,
+      title: 'Make fewer corrections',
+      detail: `You pressed backspace ${corrections} times. Try slowing down to make fewer corrections.`,
     };
   }
 
   return {
-    title: 'Keep this pace',
-    detail:
-      'Your speed and accuracy are balanced. Repeat this format to build a reliable baseline.',
+    title: 'Keep practicing',
+    detail: 'Take this test again to compare results.',
   };
 }

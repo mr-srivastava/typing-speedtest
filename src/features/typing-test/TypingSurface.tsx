@@ -1,5 +1,6 @@
 'use client';
 
+import { CursorArrowIcon } from '@radix-ui/react-icons';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   getCurrentWordSpanIndex,
@@ -50,7 +51,7 @@ const ReferenceSpan = React.memo(function ReferenceSpan({
         const typedChar = typedText[charIndex];
         const isTyped = typedChar !== undefined;
         const className = isTyped
-          ? cn(getAccuracyColorClass(typedChar === char), 'opacity-90')
+          ? getAccuracyColorClass(typedChar === char)
           : isCurrentWord && charIndex === typedText.length
             ? 'bg-primary/30 text-foreground'
             : 'text-muted-foreground';
@@ -85,6 +86,7 @@ const TypingSurface: React.FC<TypingSurfaceProps> = ({
 }) => {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const spanRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const [isFocused, setIsFocused] = useState(true);
   const [lineScroll, setLineScroll] = useState<LineScrollState>(initialLineScrollState);
 
   const spans = useMemo(() => parseReferenceSpans(referenceText), [referenceText]);
@@ -100,6 +102,21 @@ const TypingSurface: React.FC<TypingSurfaceProps> = ({
       inputRef.current?.focus();
     }
   }, [readOnly, focusKey]);
+
+  /** Focusing during keydown lets that same keystroke land in the typing area. */
+  useEffect(() => {
+    if (readOnly) return;
+
+    function focusOnTyping(event: KeyboardEvent) {
+      const { key, metaKey, ctrlKey, altKey } = event;
+      if (key.length !== 1 || key === ' ' || metaKey || ctrlKey || altKey) return;
+      if (document.querySelector('[role="dialog"], [role="menu"]')) return;
+      inputRef.current?.focus();
+    }
+
+    window.addEventListener('keydown', focusOnTyping);
+    return () => window.removeEventListener('keydown', focusOnTyping);
+  }, [readOnly]);
 
   /**
    * Keeps the reference text clipped to a fixed number of lines: measures which
@@ -153,9 +170,25 @@ const TypingSurface: React.FC<TypingSurfaceProps> = ({
       ? lineScroll.lineHeightPx * TYPING_SURFACE_VISIBLE_LINES
       : undefined;
 
+  const showFocusHint = !isFocused && !readOnly;
+
   return (
     <div className={cn('relative', className)}>
-      <div className={typingSurfacePadding}>
+      {showFocusHint ? (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+          <p className="flex items-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm text-foreground shadow-sm">
+            <CursorArrowIcon className="h-4 w-4 text-primary" aria-hidden />
+            Click here or start typing to continue
+          </p>
+        </div>
+      ) : null}
+      <div
+        className={cn(
+          typingSurfacePadding,
+          'transition-[filter,opacity] duration-ui ease-out',
+          showFocusHint && 'opacity-50 blur-[6px]',
+        )}
+      >
         <div
           className={cn('relative overflow-hidden', !windowHeightPx && size.typingMin)}
           style={windowHeightPx ? { height: windowHeightPx } : undefined}
@@ -189,6 +222,8 @@ const TypingSurface: React.FC<TypingSurfaceProps> = ({
         onChange={(e) => onInputChange(e.target.value)}
         readOnly={readOnly}
         onPaste={handlePaste}
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
         spellCheck={false}
         autoComplete="off"
         autoCorrect="off"

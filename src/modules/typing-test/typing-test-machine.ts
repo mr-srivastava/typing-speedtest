@@ -79,7 +79,8 @@ function createLoadingContext(
 
 /** Captures the final state and derived metrics. */
 function buildSnapshot(context: TypingTestContext): TypingTestFinishedSnapshot {
-  const wpmSeries = deriveWpmSeries(context.eventLog);
+  const ranOut = context.mode === 'time' && context.timerRemaining === 0;
+  const wpmSeries = deriveWpmSeries(context.eventLog, ranOut ? context.timerDuration : undefined);
   const timing: TestTiming =
     context.mode === 'time'
       ? {

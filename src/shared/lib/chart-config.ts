@@ -52,6 +52,6 @@ export interface WpmHistorySeriesConfig {
 }
 
 export const wpmHistoryChartConfig: Record<'wpm' | 'rawWpm', WpmHistorySeriesConfig> = {
-  wpm: { label: 'Correct WPM', color: themeColors.primary },
+  wpm: { label: 'WPM', color: themeColors.primary },
   rawWpm: { label: 'Raw WPM', color: themeColors.chart2 },
 };

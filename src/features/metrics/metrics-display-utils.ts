@@ -2,6 +2,7 @@
  * Shared utilities for metrics display patterns
  */
 
+import { calculateCharacterAccuracy } from '@/modules/typing-test';
 import type { CumulativeStats } from '@/modules/session/types';
 import { layoutClasses, textClasses } from '@/shared/layout/layout-utils';
 import { formatTimeSpent, formatDateRange } from '@/shared/lib/format';
@@ -17,7 +18,10 @@ export interface OverallMetricsData {
 export function toOverallMetricsData(cumulative: CumulativeStats): OverallMetricsData {
   return {
     wpm: cumulative.weightedWPM,
-    accuracy: cumulative.weightedAccuracy,
+    accuracy: calculateCharacterAccuracy(
+      cumulative.exact.totalCorrectChars,
+      cumulative.exact.totalTypedChars,
+    ),
     totalTests: cumulative.totalTests,
     totalTimeSpent: cumulative.totalTimeSpent,
     firstTestDate: cumulative.firstTestDate,

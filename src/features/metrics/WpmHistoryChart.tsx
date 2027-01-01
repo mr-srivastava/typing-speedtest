@@ -79,7 +79,9 @@ const WpmHistoryChart: React.FC<WpmHistoryChartProps> = ({
         scales: {
           x: {
             scale: scaleLinear,
-            axis: { ticks: { format: (value) => `${value}s` } },
+            axis: {
+              ticks: { format: (value) => (Number.isInteger(value) ? `${value}s` : '') },
+            },
           },
           y: {
             scale: scaleLinear,
@@ -98,6 +100,24 @@ const WpmHistoryChart: React.FC<WpmHistoryChartProps> = ({
         <CardTitle className="text-[10px] font-medium tracking-[0.18em] text-muted-foreground uppercase">
           Speed over time
         </CardTitle>
+        <ul className="flex justify-center gap-4 text-xs text-muted-foreground">
+          {Object.values(wpmHistoryChartConfig).map((series, index) => (
+            <li key={series.label} className="flex items-center gap-1.5">
+              <span
+                className={cn('w-4 border-t-2', index === 1 && 'border-dashed')}
+                style={{ borderColor: series.color }}
+                aria-hidden
+              />
+              {series.label}
+            </li>
+          ))}
+          {clusters && clusters.length > 0 ? (
+            <li className="flex items-center gap-1.5">
+              <span className="size-1.5 rounded-full bg-destructive" aria-hidden />
+              Backspaces
+            </li>
+          ) : null}
+        </ul>
       </CardHeader>
       <CardContent className={cn(compact ? 'pt-2 pb-3' : 'pt-4 pb-4')}>
         <Chart
