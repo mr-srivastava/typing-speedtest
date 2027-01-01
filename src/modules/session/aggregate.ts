@@ -86,7 +86,9 @@ export function updateCumulativeStats(
   };
   const weightedWPM = calculateWpm(exact.totalCorrectChars, exact.exactDurationSeconds);
   const weightedRawWPM = calculateWpm(exact.totalTypedChars, exact.exactDurationSeconds);
-  const weightedAccuracy = Math.round((exact.exactCorrectWords / exact.exactCompletedWords) * 100);
+  const weightedAccuracy = exact.exactCompletedWords
+    ? Math.round((exact.exactCorrectWords / exact.exactCompletedWords) * 100)
+    : 0;
 
   return {
     totalTests: newTotalTests,

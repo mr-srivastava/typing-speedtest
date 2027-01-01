@@ -57,6 +57,17 @@ function makeTest(overrides: Partial<TestSession> = {}): TestSession {
 }
 
 describe('SessionStore (in-memory)', () => {
+  it('stays loadable when no test has completed a word', () => {
+    const store = createInMemorySessionStore();
+    const empty = makeTest({ wordsTyped: 0, correctWords: 0, accuracy: 0 });
+
+    store.recordTest(empty);
+    const data = store.recordTest(empty);
+
+    expect(data.cumulative.weightedAccuracy).toBe(0);
+    expect(validateStoredData(data)).toBe(true);
+  });
+
   it('creates initial cumulative stats on first recordTest', () => {
     const store = createInMemorySessionStore();
     const test = makeTest();
