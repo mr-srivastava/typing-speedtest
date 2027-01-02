@@ -51,7 +51,6 @@ export const type = {
   body: 'text-base',
   bodyLg: 'text-lg',
   heading: 'text-xl sm:text-2xl',
-  display: 'font-display text-4xl xs:text-5xl sm:text-5xl md:text-6xl',
   muted: 'text-xs sm:text-sm text-muted-foreground',
   mutedCaption: 'text-xs text-muted-foreground',
 } as const;

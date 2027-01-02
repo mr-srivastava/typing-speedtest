@@ -43,8 +43,8 @@ decision.
   interactive test surface.
 - Mobile shows the progress saved on that device as the WPM and accuracy cards.
   It does not show the test, its settings, or per-key detail.
-- Don't autofocus the hidden typing input on mobile. `TypingSurface` checks
-  that its input is visible before it moves focus, which prevents the software
+- Don't autofocus the hidden typing input on mobile. `TypingSurface` focuses it
+  without checking, so keep it unrendered below `md`, which prevents the software
   keyboard from opening.
 
 ### Typing test core
