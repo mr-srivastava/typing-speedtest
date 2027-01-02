@@ -8,28 +8,31 @@ import {
   type TypingTestFinishedSnapshot,
   type TypingTestResultInput,
 } from '@/modules/typing-test';
+import { deriveInsights } from '@/modules/typing-test/measure';
 
 type AccuracyOverrides = Partial<
   Omit<
     TypingTestFinishedSnapshot,
-    'mode' | 'timerRemaining' | 'timerDuration' | 'elapsedSeconds' | 'result'
+    'mode' | 'timerRemaining' | 'timerDuration' | 'elapsedSeconds' | 'result' | 'insights'
   >
->;
+> & { eventLog?: TypingEventLog };
 
 function makeSnapshot(
   timing: TestTiming,
   overrides: AccuracyOverrides = {},
 ): TypingTestFinishedSnapshot {
-  const snapshot: TypingTestResultInput & { eventLog: TypingEventLog } = {
+  const { eventLog = [], ...counts } = overrides;
+  const wpmSeries = counts.wpmSeries ?? [{ second: 1, wpm: 60, rawWpm: 60 }];
+  const snapshot: TypingTestResultInput & Pick<TypingTestFinishedSnapshot, 'insights'> = {
     correctWordCount: 10,
     totalWordCount: 10,
     correctChars: 50,
     typedChars: 50,
-    eventLog: [],
-    wpmSeries: [{ second: 1, wpm: 60, rawWpm: 60 }],
     consistency: 90,
     ...timing,
-    ...overrides,
+    ...counts,
+    wpmSeries,
+    insights: deriveInsights(eventLog, wpmSeries),
   };
   return { ...snapshot, result: buildTypingTestResult(snapshot) };
 }

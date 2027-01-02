@@ -3,7 +3,8 @@ import { deriveLiveTypingAnalytics } from './analytics';
 import { DEFAULT_TEST_CONFIG } from './config';
 import type { TypingTestState } from './create-typing-test';
 import { buildTypingTestResult, type TypingTestResultInput } from './result';
-import type { TypingEventLog } from './event-log';
+import { deriveInsights } from './measure';
+import type { TypingTestFinishedSnapshot } from './typing-test-machine';
 
 function timeState(): Extract<TypingTestState, { mode: 'time' }> {
   return {
@@ -61,14 +62,14 @@ describe('deriveLiveTypingAnalytics', () => {
       mode: 'words',
       elapsedSeconds: 10,
       snapshot: (() => {
-        const snapshot: TypingTestResultInput & { eventLog: TypingEventLog } = {
+        const snapshot: TypingTestResultInput & Pick<TypingTestFinishedSnapshot, 'insights'> = {
           mode: 'words',
           elapsedSeconds: 10,
           correctWordCount: 1,
           totalWordCount: 1,
           correctChars: 5,
           typedChars: 5,
-          eventLog: [],
+          insights: deriveInsights([], []),
           wpmSeries: [{ second: 1, wpm: 60, rawWpm: 60 }],
           consistency: 92,
         };

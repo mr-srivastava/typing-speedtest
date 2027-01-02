@@ -1,6 +1,6 @@
 import type { TestTiming } from './config';
 import { calculateWpm, resolveTestElapsedSeconds } from './scoring';
-import type { WpmSeriesPoint } from './replay';
+import type { WpmSeriesPoint } from './measure';
 
 /** Final, frontend-agnostic metrics for one completed typing test. */
 export type TypingTestResult = {

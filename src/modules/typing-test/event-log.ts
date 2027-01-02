@@ -4,7 +4,8 @@ import { alignInput } from './alignment';
 
 export type TypingLogEvent =
   | { type: 'char'; t: number; char: string; expected: string; correct: boolean }
-  | { type: 'backspace'; t: number; wasCorrect: boolean };
+  /** `continued` marks the further characters removed by the same delete. */
+  | { type: 'backspace'; t: number; wasCorrect: boolean; continued?: boolean };
 
 export type TypingEventLog = TypingLogEvent[];
 
@@ -32,7 +33,12 @@ export function diffInputToEvents(
   const removed = previous
     .slice(prefixLen)
     .toReversed()
-    .map(({ correct }): TypingLogEvent => ({ type: 'backspace', t, wasCorrect: correct }));
+    .map(({ correct }, index): TypingLogEvent => ({
+      type: 'backspace',
+      t,
+      wasCorrect: correct,
+      ...(index > 0 && { continued: true }),
+    }));
   const added = next.slice(prefixLen).map(({ expected, correct }, index): TypingLogEvent => ({
     type: 'char',
     t,

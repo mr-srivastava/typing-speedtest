@@ -18,4 +18,4 @@ export { TIME_PRESETS, WORD_COUNT_PRESETS, DEFAULT_TEST_CONFIG } from './config'
 export { LANGUAGES, loadWordList } from './word-lists';
 export type { LanguageCode } from './word-lists';
 export type { TypingLogEvent, TypingEventLog } from './event-log';
-export type { WpmSeriesPoint } from './replay';
+export type { WpmSeriesPoint } from './measure';

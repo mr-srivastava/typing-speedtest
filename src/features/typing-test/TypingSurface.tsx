@@ -192,7 +192,8 @@ const TypingSurface: React.FC<TypingSurfaceProps> = ({
   // The drawn cursor is always at the end of the input, so typing must happen there too.
   const keepCursorAtEnd = (e: React.SyntheticEvent<HTMLTextAreaElement>) => {
     const { selectionStart, selectionEnd, value } = e.currentTarget;
-    if (selectionStart === selectionEnd && selectionStart !== value.length) {
+    // No selections either: typing over one would log every character after it again.
+    if (selectionStart !== value.length || selectionEnd !== value.length) {
       e.currentTarget.setSelectionRange(value.length, value.length);
     }
   };
@@ -255,7 +256,11 @@ const TypingSurface: React.FC<TypingSurfaceProps> = ({
       <textarea
         ref={inputRef}
         value={input}
-        onChange={(e) => onInputChange(e.target.value)}
+        // Undo would put deleted text back and log it as new keystrokes.
+        onChange={(e) => {
+          if ((e.nativeEvent as InputEvent).inputType?.startsWith('history')) return;
+          onInputChange(e.target.value);
+        }}
         readOnly={readOnly}
         onPaste={handlePaste}
         onDrop={(e) => e.preventDefault()}

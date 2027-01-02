@@ -1,7 +1,6 @@
 import type { TestSession } from '@/modules/session/types';
 import type { TestConfig, TypingTestFinishedSnapshot } from '@/modules/typing-test';
 import { capChartPoints } from '@/modules/session/cap-chart-points';
-import { deriveTestInsights } from './session-insights';
 
 export function buildTestSession(
   snapshot: TypingTestFinishedSnapshot,
@@ -14,10 +13,10 @@ export function buildTestSession(
     counters: {
       correctChars: snapshot.correctChars,
       typedChars: snapshot.typedChars,
-      backspaces: snapshot.eventLog.filter((event) => event.type === 'backspace').length,
+      backspaces: snapshot.insights.correctionCount,
       correctWords: snapshot.correctWordCount,
       completedWords: snapshot.totalWordCount,
     },
-    insights: deriveTestInsights(snapshot.eventLog, snapshot.wpmSeries),
+    insights: snapshot.insights,
   });
 }

@@ -3,12 +3,12 @@ import { assign, enqueueActions, fromPromise, setup, stopChild } from 'xstate';
 import { alignInput } from './alignment';
 import type { TestConfig, TestTiming } from './config';
 import { diffInputToEvents, type TypingEventLog } from './event-log';
-import { deriveConsistency, deriveWpmSeries } from './replay';
+import { countTyped, measureTest } from './measure';
 import { buildTypingTestResult, type TypingTestResult, type TypingTestResultInput } from './result';
 
-/** State captured when a test ends: the scoring input, plus the raw log and derived result. */
+/** State captured when a test ends: its measurements and the scored result. */
 export type TypingTestFinishedSnapshot = TypingTestResultInput & {
-  eventLog: TypingEventLog;
+  insights: ReturnType<typeof measureTest>['insights'];
   result: TypingTestResult;
 };
 
@@ -98,7 +98,6 @@ const LOW_TEXT_CHARS = 200;
 /** Captures the final state and derived metrics. */
 function buildSnapshot(context: TypingTestContext): TypingTestFinishedSnapshot {
   const ranOut = context.mode === 'time' && context.timerRemaining === 0;
-  const wpmSeries = deriveWpmSeries(context.eventLog, ranOut ? context.timerDuration : undefined);
   const timing: TestTiming =
     context.mode === 'time'
       ? {
@@ -109,15 +108,14 @@ function buildSnapshot(context: TypingTestContext): TypingTestFinishedSnapshot {
         }
       : { mode: 'words', elapsedSeconds: context.elapsedSeconds };
 
-  const snapshot: TypingTestResultInput & { eventLog: TypingEventLog } = {
-    correctWordCount: context.correctWordCount,
-    totalWordCount: context.totalWordCount,
-    correctChars: context.correctChars,
-    typedChars: context.typedChars,
+  const snapshot = {
+    ...measureTest(
+      context.referenceText,
+      context.input,
+      context.eventLog,
+      ranOut ? context.timerDuration : undefined,
+    ),
     ...timing,
-    eventLog: context.eventLog,
-    wpmSeries,
-    consistency: deriveConsistency(wpmSeries),
   };
 
   return { ...snapshot, result: buildTypingTestResult(snapshot) };
@@ -169,10 +167,7 @@ export const typingTestMachine = setup({
         eventLog: [...context.eventLog, ...newEvents],
         cursor: alignment.cursor,
         passageDone: alignment.complete,
-        correctWordCount: alignment.correctWords,
-        totalWordCount: alignment.totalWords,
-        correctChars: alignment.keys.filter((key) => key.correct).length,
-        typedChars: event.value.length,
+        ...countTyped(alignment, event.value.length),
       };
     }),
     topUpText: enqueueActions(({ context, enqueue }) => {

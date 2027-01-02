@@ -59,7 +59,7 @@ describe('createTypingTest', () => {
       timerDuration: 60,
       mode: 'time',
     });
-    expect(state.snapshot?.eventLog.length).toBe(SAMPLE.length);
+    expect(state.eventLog.length).toBe(SAMPLE.length);
     expect(state.snapshot?.wpmSeries.length).toBeGreaterThan(0);
     expect(typeof state.snapshot?.consistency).toBe('number');
     expect(state.snapshot?.result).toMatchObject({
