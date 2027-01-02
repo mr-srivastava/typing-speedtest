@@ -12,8 +12,13 @@ export interface Averages {
   accuracy: number;
 }
 
+/** Correct keystrokes out of all keystrokes, so a typo counts even when it was fixed. */
 export function characterAccuracy(test: TestSession): number {
-  return calculateCharacterAccuracy(test.counters.correctChars, test.counters.typedChars);
+  // A record without per-second counts only knows the final text.
+  return (
+    accuracyBySecond(test).at(-1)?.accuracy ??
+    calculateCharacterAccuracy(test.counters.correctChars, test.counters.typedChars)
+  );
 }
 
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
@@ -47,6 +52,18 @@ export function scoreAccuracy(accuracy: number, average: number | undefined): Sc
   return accuracy >= average - 3 ? 'fair' : 'low';
 }
 
+/** A test's WPM and accuracy judged against the other tests in `tests` with the same settings. */
+export function assessTest(test: TestSession, tests: TestSession[]) {
+  const average = averagesOf(comparableTests(test, tests));
+  const accuracy = characterAccuracy(test);
+  return {
+    average,
+    accuracy,
+    wpmScore: scoreWpm(test.wpm, average?.wpm),
+    accuracyScore: scoreAccuracy(accuracy, average?.accuracy),
+  };
+}
+
 /** Totals for the small figures under the cards, over one test or many. */
 export function summarizeTests(tests: TestSession[]) {
   const correctWords = tests.reduce((sum, test) => sum + test.counters.correctWords, 0);
@@ -64,6 +81,7 @@ export function summarizeTests(tests: TestSession[]) {
 export function accuracyBySecond(test: TestSession): { second: number; accuracy: number }[] {
   let typed = 0;
   let correct = 0;
+  if (!test.insights.pace.some((bucket) => bucket.typedChars > 0)) return [];
   return test.insights.pace.map((bucket) => {
     typed += bucket.typedChars;
     correct += bucket.correctChars;

@@ -22,7 +22,13 @@ function timeState(): Extract<TypingTestState, { mode: 'time' }> {
     totalWordCount: 1,
     correctChars: 5,
     typedChars: 5,
-    eventLog: [],
+    eventLog: [...'hello'].map((char) => ({
+      type: 'char',
+      t: 0,
+      char,
+      expected: char,
+      correct: true,
+    })),
     testStartTime: 0,
     snapshot: null,
     loadError: null,
@@ -36,6 +42,17 @@ describe('deriveLiveTypingAnalytics', () => {
     expect(analytics.wpm).toBe(2);
     expect(analytics.accuracy).toBe(100);
     expect(analytics).toMatchObject({ mode: 'time', timerRemaining: 30, timerDuration: 60 });
+  });
+
+  it('counts a typo that was fixed', () => {
+    const key = (correct: boolean) =>
+      ({ type: 'char', t: 0, char: 'h', expected: 'h', correct }) as const;
+    const analytics = deriveLiveTypingAnalytics({
+      ...timeState(),
+      eventLog: [key(false), { type: 'backspace', t: 0, wasCorrect: false }, key(true)],
+    });
+
+    expect(analytics.accuracy).toBe(50);
   });
 
   it('uses word-mode elapsed time and exposes final event-sourced analytics', () => {

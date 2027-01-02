@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { deriveCoachingInsight } from './coaching';
+import { deriveCoachingInsight, weakestKey } from './coaching';
 import {
   accuracyBySecond,
+  assessTest,
   averagesOf,
+  characterAccuracy,
   commonMistakes,
   comparableTests,
   mistakeLabel,
@@ -104,5 +106,51 @@ describe('scores', () => {
     expect(accuracyBySecond(current).map((point) => point.accuracy)).toEqual([100, 75]);
     expect(commonMistakes([current, current])).toEqual([{ label: 'E instead of R', count: 4 }]);
     expect(mistakeLabel('t', 'T')).toBe('t instead of T');
+  });
+});
+
+describe('one meaning for each number', () => {
+  it('counts a fixed typo against accuracy, and ends the chart on the same figure', () => {
+    // 25 characters left in the text, all correct, after one typo that was fixed.
+    const current = test(5, '2026-01-03T00:00:00.000Z', {
+      rawWpm: 5,
+      insights: { ...emptyInsights, pace: [{ second: 1, typedChars: 26, correctChars: 25 }] },
+    });
+    expect(characterAccuracy(current)).toBe(96);
+    expect(accuracyBySecond(current).at(-1)?.accuracy).toBe(96);
+  });
+
+  it('scores a test against tests with the same settings only', () => {
+    const current = test(70, '2026-01-09T00:00:00.000Z');
+    const same = [60, 62, 64].map((wpm) => test(wpm, `2026-01-0${wpm - 58}T00:00:00.000Z`));
+    const other = test(200, '2026-01-07T00:00:00.000Z', {
+      config: { ...config, timeSeconds: 15 },
+    });
+    expect(assessTest(current, [current, other, ...same])).toMatchObject({
+      average: { wpm: 62 },
+      wpmScore: 'good',
+    });
+  });
+
+  it('names the same weak key in the tip as on the keyboard', () => {
+    const keys = {
+      q: { attempts: 5, correct: 3, errorPairs: [] },
+      r: { attempts: 10, correct: 8, errorPairs: [] },
+    };
+    const current = test(70, '2026-01-03T00:00:00.000Z', {
+      rawWpm: 70,
+      insights: { ...emptyInsights, keys },
+    });
+    expect(weakestKey(keys)).toBe('q');
+    expect(deriveCoachingInsight(current).title).toBe('Focus on Q');
+  });
+
+  it('says nothing about pace when there are too few seconds to compare', () => {
+    const pace = [1, 2, 3, 4].map((second) => ({ second, typedChars: 5, correctChars: 5 }));
+    const current = test(70, '2026-01-03T00:00:00.000Z', {
+      rawWpm: 70,
+      insights: { ...emptyInsights, pace, pauses: { earlyAverageWpm: 66, finalAverageWpm: 0 } },
+    });
+    expect(deriveCoachingInsight(current).title).not.toBe('Finish with the same rhythm');
   });
 });

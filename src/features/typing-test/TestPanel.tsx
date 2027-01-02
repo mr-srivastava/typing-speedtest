@@ -2,11 +2,7 @@ import React from 'react';
 import TestToolbar from '@/features/typing-test/TestToolbar';
 import TestSettingsBar from '@/features/typing-test/TestSettingsBar';
 import TypingSurface from '@/features/typing-test/TypingSurface';
-import {
-  calculateCharacterAccuracy,
-  deriveLiveTypingAnalytics,
-  type TestConfig,
-} from '@/modules/typing-test';
+import { deriveLiveTypingAnalytics, type TestConfig } from '@/modules/typing-test';
 import { cn } from '@/shared/lib/cn';
 import { EmptyTypeTray } from '@/shared/ui/illustrations';
 import { useTypingTestActions, useTypingTestState } from './typing-test-react';
@@ -49,7 +45,7 @@ const TestPanel: React.FC<TestPanelProps> = ({
         phase={state.phase}
         onRestart={onRestart}
         wpm={analytics.wpm}
-        accuracy={calculateCharacterAccuracy(analytics.correctChars, analytics.typedChars)}
+        accuracy={analytics.accuracy}
         correctWords={state.correctWordCount}
       />
       {state.phase === 'error' ? (

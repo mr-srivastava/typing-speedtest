@@ -1,11 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { MIN_KEY_PRESSES, weakestKey } from '@/modules/metrics/coaching';
 import { mistakeLabel, scoreAccuracy, type Score } from '@/modules/metrics/scores';
 import type { KeyTelemetry } from '@/modules/session/types';
 import { cn } from '@/shared/lib/cn';
 
-const MIN_PRESSES = 5;
 const rows = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 const rowOffsets = ['', 'pl-6 lg:pl-8', 'pl-12 lg:pl-16'];
 
@@ -36,16 +36,11 @@ export default function KeyAccuracy({ telemetry, average }: KeyAccuracyProps) {
     const { correct = 0, attempts: total = 0 } = telemetry[letter] ?? {};
     const percent = total > 0 ? Math.round((correct / total) * 100) : undefined;
     const score =
-      percent === undefined || total < MIN_PRESSES ? null : scoreAccuracy(percent, average);
+      percent === undefined || total < MIN_KEY_PRESSES ? null : scoreAccuracy(percent, average);
     return { correct, total, percent, score };
   };
 
-  const weakest = () =>
-    Object.keys(telemetry)
-      .filter((letter) => telemetry[letter].attempts >= MIN_PRESSES)
-      .sort((a, b) => (accuracyOf(a).percent ?? 100) - (accuracyOf(b).percent ?? 100))[0] ?? null;
-
-  const [selected, setSelected] = useState<string | null>(weakest);
+  const [selected, setSelected] = useState<string | null>(() => weakestKey(telemetry) ?? null);
   const detail = selected ? accuracyOf(selected) : null;
   const mistake = selected ? telemetry[selected]?.errorPairs[0] : undefined;
 
@@ -122,7 +117,7 @@ export default function KeyAccuracy({ telemetry, average }: KeyAccuracyProps) {
               [keyStyles.low, 'more than 3 points below'],
             ]
         )
-          .concat([[unusedKey, `fewer than ${MIN_PRESSES} presses`]])
+          .concat([[unusedKey, `fewer than ${MIN_KEY_PRESSES} presses`]])
           .map(([style, label]) => (
             <span key={label} className="flex items-center gap-2">
               <span className={cn(swatch, style)} aria-hidden />

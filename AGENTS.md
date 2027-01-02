@@ -62,7 +62,7 @@ The test itself is a state machine, not ad-hoc React state:
 ### Session & metrics
 
 - `src/modules/session/` persists the 30 most recent tests and lifetime totals. `session-provider.tsx` + `use-session.ts` expose `useSession()`; storage sits behind an adapter interface (`adapters/local-storage.ts`, `adapters/in-memory.ts` for tests). `schema.ts` is the source of the stored types, and `read-history.ts` reads old and partly broken history. Never delete history that cannot be read: the local storage adapter backs it up first, and never writes the old `octane-type-last-session` key.
-- `src/modules/metrics/build-test-session.ts` converts a finished typing-test snapshot into the session record. `scores.ts` compares numbers with the user's own average (good / fair / low, neutral until 3 earlier tests).
+- `src/modules/metrics/build-test-session.ts` converts a finished typing-test snapshot into the session record. `scores.ts` owns what accuracy means (correct keystrokes out of all) and compares numbers with the user's average for the same settings (good / fair / low, neutral until 3 earlier tests). `coaching.ts` picks the weak key. Screens must not work these out themselves.
 - `src/features/metrics/` renders results and stats in the page (`StatsPanel`, lazy-loaded via `next/dynamic` in `TestScreen.tsx`). Charts are bklit area charts, vendored in `src/shared/ui/charts/` and left out of lint.
 
 ### Colors and drawings

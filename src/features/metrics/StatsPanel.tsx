@@ -8,12 +8,8 @@ import TrendCards from '@/features/metrics/TrendCards';
 import { deriveCoachingInsight } from '@/modules/metrics/coaching';
 import {
   accuracyBySecond,
-  averagesOf,
-  characterAccuracy,
+  assessTest,
   commonMistakes,
-  comparableTests,
-  scoreAccuracy,
-  scoreWpm,
   summarizeTests,
 } from '@/modules/metrics/scores';
 import type { EnhancedStoredData, TestSession } from '@/modules/session/types';
@@ -82,9 +78,9 @@ function Figures({ tests }: { tests: TestSession[] }) {
 
 function ThisTest({ test, recent }: { test: TestSession; recent: TestSession[] }) {
   const [showKeys, setShowKeys] = useState(false);
-  const { average, wpm, accuracy } = useMemo(
+  const { assessment, wpm, accuracy } = useMemo(
     () => ({
-      average: averagesOf(comparableTests(test, recent)),
+      assessment: assessTest(test, recent),
       wpm: test.wpmSeries.map((point) => ({ value: point.wpm, label: `${point.second}s` })),
       accuracy: accuracyBySecond(test).map((point) => ({
         value: point.accuracy,
@@ -93,6 +89,7 @@ function ThisTest({ test, recent }: { test: TestSession; recent: TestSession[] }
     }),
     [test, recent],
   );
+  const { average } = assessment;
   const coaching = deriveCoachingInsight(test);
   const duration = `${Math.round(test.testDuration)}s`;
   const emptyMessage = 'Too short to chart';
@@ -104,7 +101,7 @@ function ThisTest({ test, recent }: { test: TestSession; recent: TestSession[] }
           name="wpm"
           value={test.wpm}
           corner={duration}
-          score={scoreWpm(test.wpm, average?.wpm)}
+          score={assessment.wpmScore}
           average={average?.wpm}
           points={wpm}
           emptyMessage={emptyMessage}
@@ -112,10 +109,10 @@ function ThisTest({ test, recent }: { test: TestSession; recent: TestSession[] }
         />
         <MetricCard
           name="accuracy"
-          value={characterAccuracy(test)}
+          value={assessment.accuracy}
           unit="%"
           corner={duration}
-          score={scoreAccuracy(characterAccuracy(test), average?.accuracy)}
+          score={assessment.accuracyScore}
           average={average?.accuracy}
           points={accuracy}
           minSpan={10}
