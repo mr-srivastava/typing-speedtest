@@ -25,8 +25,6 @@ export interface TypingTest {
   /** Notifies whenever the SDK state changes. */
   subscribe(listener: () => void): () => void;
   dispatch(event: TypingTestEvent): void;
-  /** Runs after reference text loads. */
-  onReady(listener: () => void): () => void;
   /** No-op if already started. Only needed when created with `autoStart: false`. */
   start(): void;
 }
@@ -46,19 +44,12 @@ export function createTypingTest(config: {
     input: { testConfig: config.testConfig, getReferenceText: config.getReferenceText },
   });
 
-  const readyListeners = new Set<() => void>();
   const stateListeners = new Set<() => void>();
-  let prevValue = actor.getSnapshot().value;
   let state = toState(actor.getSnapshot());
 
   actor.subscribe((snapshot) => {
     state = toState(snapshot);
     stateListeners.forEach((listener) => listener());
-
-    if (prevValue !== 'idle' && snapshot.value === 'idle') {
-      readyListeners.forEach((listener) => listener());
-    }
-    prevValue = snapshot.value;
   });
 
   if (config.autoStart ?? true) {
@@ -81,10 +72,6 @@ export function createTypingTest(config: {
       return () => stateListeners.delete(listener);
     },
     dispatch: (event) => actor.send(event),
-    onReady: (listener) => {
-      readyListeners.add(listener);
-      return () => readyListeners.delete(listener);
-    },
     start: () => actor.start(),
   };
 }

@@ -8,6 +8,8 @@ import { buildTypingTestResult, type TypingTestResult, type TypingTestResultInpu
 
 /** State captured when a test ends: its measurements and the scored result. */
 export type TypingTestFinishedSnapshot = TypingTestResultInput & {
+  /** The settings the test was taken with. */
+  config: TestConfig;
   insights: ReturnType<typeof measureTest>['insights'];
   result: TypingTestResult;
 };
@@ -116,6 +118,7 @@ function buildSnapshot(context: TypingTestContext): TypingTestFinishedSnapshot {
       ranOut ? context.timerDuration : undefined,
     ),
     ...timing,
+    config: context.config,
   };
 
   return { ...snapshot, result: buildTypingTestResult(snapshot) };

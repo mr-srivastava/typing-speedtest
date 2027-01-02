@@ -4,14 +4,25 @@ import { createTypingTest, type TypingTest } from './create-typing-test';
 
 const SAMPLE = 'hello world';
 
-function createTest(overrides: Partial<TestConfig> = {}): Promise<TypingTest> {
+/** Resolves once the passage has loaded. */
+function ready(test: TypingTest): Promise<void> {
   return new Promise((resolve) => {
-    const test = createTypingTest({
-      testConfig: { ...DEFAULT_TEST_CONFIG, ...overrides },
-      getReferenceText: async () => SAMPLE,
+    if (test.getState().phase === 'idle') return resolve();
+    const unsubscribe = test.subscribe(() => {
+      if (test.getState().phase !== 'idle') return;
+      unsubscribe();
+      resolve();
     });
-    test.onReady(() => resolve(test));
   });
+}
+
+async function createTest(overrides: Partial<TestConfig> = {}): Promise<TypingTest> {
+  const test = createTypingTest({
+    testConfig: { ...DEFAULT_TEST_CONFIG, ...overrides },
+    getReferenceText: async () => SAMPLE,
+  });
+  await ready(test);
+  return test;
 }
 
 describe('createTypingTest', () => {
@@ -58,6 +69,7 @@ describe('createTypingTest', () => {
       timerRemaining: 60,
       timerDuration: 60,
       mode: 'time',
+      config: DEFAULT_TEST_CONFIG,
     });
     expect(state.eventLog.length).toBe(SAMPLE.length);
     expect(state.snapshot?.wpmSeries.length).toBeGreaterThan(0);
@@ -72,10 +84,8 @@ describe('createTypingTest', () => {
   it('resets all state on restart', async () => {
     const test = await createTest();
     test.dispatch({ type: 'input', value: 'hel' });
-    await new Promise<void>((resolve) => {
-      test.onReady(resolve);
-      test.dispatch({ type: 'restart' });
-    });
+    test.dispatch({ type: 'restart' });
+    await ready(test);
 
     const state = test.getState();
     expect(state.phase).toBe('idle');
@@ -162,10 +172,8 @@ describe('createTypingTest', () => {
 
   it('reconfigure swaps the test config and regenerates the reference text', async () => {
     const test = await createTest();
-    await new Promise<void>((resolve) => {
-      test.onReady(resolve);
-      test.dispatch({ type: 'reconfigure', config: { ...DEFAULT_TEST_CONFIG, mode: 'words' } });
-    });
+    test.dispatch({ type: 'reconfigure', config: { ...DEFAULT_TEST_CONFIG, mode: 'words' } });
+    await ready(test);
 
     const state = test.getState();
     expect(state.phase).toBe('idle');
@@ -190,29 +198,11 @@ describe('createTypingTest', () => {
     expect(test.getState().phase).toBe('error');
     expect(test.getState().loadError).toContain('word list unavailable');
 
-    await new Promise<void>((resolve) => {
-      test.onReady(resolve);
-      test.dispatch({ type: 'restart' });
-    });
+    test.dispatch({ type: 'restart' });
+    await ready(test);
 
     expect(test.getState().phase).toBe('idle');
     expect(test.getState().referenceText).toBe(SAMPLE);
-  });
-
-  it('unsubscribes an onReady listener when the returned function is called', async () => {
-    const test = createTypingTest({
-      testConfig: DEFAULT_TEST_CONFIG,
-      getReferenceText: async () => SAMPLE,
-    });
-    let calls = 0;
-    const unsubscribe = test.onReady(() => calls++);
-    unsubscribe();
-
-    await new Promise<void>((resolve) => {
-      test.onReady(resolve); // second listener still fires once loading resolves
-    });
-
-    expect(calls).toBe(0);
   });
 
   it('with autoStart false, stays loading with no text until start() is called', async () => {
@@ -230,10 +220,8 @@ describe('createTypingTest', () => {
     expect(test.getState().referenceText).toBe('');
     expect(loads).toBe(0);
 
-    await new Promise<void>((resolve) => {
-      test.onReady(resolve);
-      test.start();
-    });
+    test.start();
+    await ready(test);
 
     expect(loads).toBe(1);
     expect(test.getState().phase).toBe('idle');

@@ -62,7 +62,9 @@ describe('deriveLiveTypingAnalytics', () => {
       mode: 'words',
       elapsedSeconds: 10,
       snapshot: (() => {
-        const snapshot: TypingTestResultInput & Pick<TypingTestFinishedSnapshot, 'insights'> = {
+        const snapshot: TypingTestResultInput &
+          Pick<TypingTestFinishedSnapshot, 'insights' | 'config'> = {
+          config: DEFAULT_TEST_CONFIG,
           mode: 'words',
           elapsedSeconds: 10,
           correctWordCount: 1,

@@ -2,27 +2,26 @@ import React from 'react';
 import TestToolbar from '@/features/typing-test/TestToolbar';
 import TestSettingsBar from '@/features/typing-test/TestSettingsBar';
 import TypingSurface from '@/features/typing-test/TypingSurface';
+import { saveSettings } from '@/modules/session/settings';
 import { deriveLiveTypingAnalytics, type TestConfig } from '@/modules/typing-test';
 import { cn } from '@/shared/lib/cn';
 import { EmptyTypeTray } from '@/shared/ui/illustrations';
 import { useTypingTestActions, useTypingTestState } from './typing-test-react';
 
 interface TestPanelProps {
-  config: TestConfig;
-  onConfigChange: (next: TestConfig) => void;
   onRestart: () => void;
   className?: string;
 }
 
-const TestPanel: React.FC<TestPanelProps> = ({
-  config,
-  onConfigChange,
-  onRestart,
-  className = '',
-}) => {
+const TestPanel: React.FC<TestPanelProps> = ({ onRestart, className = '' }) => {
   const state = useTypingTestState();
   const analytics = deriveLiveTypingAnalytics(state);
-  const { setInput } = useTypingTestActions();
+  const { setInput, reconfigure } = useTypingTestActions();
+  const { config } = state;
+  const changeConfig = (next: TestConfig) => {
+    saveSettings(next);
+    reconfigure(next);
+  };
   const started = state.phase === 'active' || state.phase === 'finished';
   const finished = state.phase === 'finished';
   const elapsed = Math.floor(state.elapsedSeconds);
@@ -33,7 +32,7 @@ const TestPanel: React.FC<TestPanelProps> = ({
     <div className={cn('flex w-full flex-col gap-1', className)}>
       <TestSettingsBar
         config={config}
-        onConfigChange={onConfigChange}
+        onConfigChange={changeConfig}
         disabled={started}
         className="mb-6"
       />

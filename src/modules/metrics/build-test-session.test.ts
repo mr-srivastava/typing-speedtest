@@ -13,7 +13,13 @@ import { deriveInsights } from '@/modules/typing-test/measure';
 type AccuracyOverrides = Partial<
   Omit<
     TypingTestFinishedSnapshot,
-    'mode' | 'timerRemaining' | 'timerDuration' | 'elapsedSeconds' | 'result' | 'insights'
+    | 'mode'
+    | 'timerRemaining'
+    | 'timerDuration'
+    | 'elapsedSeconds'
+    | 'result'
+    | 'insights'
+    | 'config'
   >
 > & { eventLog?: TypingEventLog };
 
@@ -23,17 +29,19 @@ function makeSnapshot(
 ): TypingTestFinishedSnapshot {
   const { eventLog = [], ...counts } = overrides;
   const wpmSeries = counts.wpmSeries ?? [{ second: 1, wpm: 60, rawWpm: 60 }];
-  const snapshot: TypingTestResultInput & Pick<TypingTestFinishedSnapshot, 'insights'> = {
-    correctWordCount: 10,
-    totalWordCount: 10,
-    correctChars: 50,
-    typedChars: 50,
-    consistency: 90,
-    ...timing,
-    ...counts,
-    wpmSeries,
-    insights: deriveInsights(eventLog, wpmSeries),
-  };
+  const snapshot: TypingTestResultInput & Pick<TypingTestFinishedSnapshot, 'insights' | 'config'> =
+    {
+      config: DEFAULT_TEST_CONFIG,
+      correctWordCount: 10,
+      totalWordCount: 10,
+      correctChars: 50,
+      typedChars: 50,
+      consistency: 90,
+      ...timing,
+      ...counts,
+      wpmSeries,
+      insights: deriveInsights(eventLog, wpmSeries),
+    };
   return { ...snapshot, result: buildTypingTestResult(snapshot) };
 }
 
@@ -46,13 +54,13 @@ describe('buildTestSession', () => {
       timerRemaining: 10,
       timerDuration: 60,
     });
-    const session = buildTestSession(snapshot, DEFAULT_TEST_CONFIG);
+    const session = buildTestSession(snapshot);
     expect(session.testDuration).toBe(50); // finished early
   });
 
   it('uses elapsedSeconds for word-mode duration', () => {
     const snapshot = makeSnapshot({ mode: 'words', elapsedSeconds: 42 });
-    const session = buildTestSession(snapshot, DEFAULT_TEST_CONFIG);
+    const session = buildTestSession(snapshot);
     expect(session.testDuration).toBe(42);
   });
 
@@ -63,7 +71,7 @@ describe('buildTestSession', () => {
       timerRemaining: 0,
       timerDuration: 60,
     });
-    const session = buildTestSession(snapshot, DEFAULT_TEST_CONFIG);
+    const session = buildTestSession(snapshot);
     expect(session.consistency).toBe(90);
     expect(session.wpmSeries).toEqual([{ second: 1, wpm: 60, rawWpm: 60 }]);
   });
@@ -74,7 +82,7 @@ describe('buildTestSession', () => {
       { mode: 'time', elapsedSeconds: 50, timerRemaining: 10, timerDuration: 60 },
       { correctChars: 50, typedChars: 60 },
     );
-    const session = buildTestSession(snapshot, DEFAULT_TEST_CONFIG);
+    const session = buildTestSession(snapshot);
     expect(session.wpm).toBe(12);
     expect(session.rawWpm).toBe(14); // 60/5/(50/60) = 14.4 -> 14
   });
@@ -89,7 +97,7 @@ describe('buildTestSession', () => {
         ],
       },
     );
-    const session = buildTestSession(snapshot, DEFAULT_TEST_CONFIG);
+    const session = buildTestSession(snapshot);
     expect(session.config).toEqual(DEFAULT_TEST_CONFIG);
     expect(session.counters).toMatchObject({ correctChars: 50, typedChars: 50, backspaces: 1 });
     expect(session.insights).toMatchObject({
@@ -117,7 +125,7 @@ describe('buildTestSession', () => {
       { wpmSeries, eventLog },
     );
 
-    const session = buildTestSession(snapshot, DEFAULT_TEST_CONFIG);
+    const session = buildTestSession(snapshot);
 
     expect(session.wpmSeries).toHaveLength(600);
     expect(session.wpmSeries[0]).toEqual({ second: 48, wpm: 40, rawWpm: 60 });

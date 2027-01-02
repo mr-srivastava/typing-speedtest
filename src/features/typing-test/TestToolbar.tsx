@@ -34,7 +34,7 @@ const TestToolbar: React.FC<TestToolbarProps> = ({
 }) => {
   const started = phase === 'active' || phase === 'finished';
   const hasLoadError = phase === 'error';
-  const restartDisabled = phase === 'idle' || phase === 'loading';
+  const restartDisabled = phase === 'loading';
 
   return (
     <div

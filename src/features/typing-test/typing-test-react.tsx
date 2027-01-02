@@ -22,7 +22,8 @@ import {
 const TypingTestContext = createContext<TypingTest | null>(null);
 
 export interface TypingTestProviderProps {
-  config: TestConfig;
+  /** Later changes go through `reconfigure`; the typing test holds the settings. */
+  initialConfig: TestConfig;
   onFinished?: (snapshot: TypingTestFinishedSnapshot) => void;
   getReferenceText?: (config: TestConfig) => Promise<string>;
   children: React.ReactNode;
@@ -30,17 +31,20 @@ export interface TypingTestProviderProps {
 
 /** Optional React integration for the framework-neutral typing-test SDK. */
 export function TypingTestProvider({
-  config,
+  initialConfig,
   onFinished,
   getReferenceText: loadReferenceText = getReferenceText,
   children,
 }: TypingTestProviderProps) {
   const [test] = useState(() =>
-    createTypingTest({ testConfig: config, getReferenceText: loadReferenceText, autoStart: false }),
+    createTypingTest({
+      testConfig: initialConfig,
+      getReferenceText: loadReferenceText,
+      autoStart: false,
+    }),
   );
   const state = useSyncExternalStore(test.subscribe, test.getState, test.getState);
   const onFinishedRef = useRef(onFinished);
-  const isInitialConfig = useRef(true);
   const reportedSnapshot = useRef<TypingTestFinishedSnapshot | null>(null);
 
   useEffect(() => {
@@ -57,14 +61,6 @@ export function TypingTestProvider({
       if (test.getState().phase === 'active') test.dispatch({ type: 'restart' });
     };
   }, [test]);
-
-  useEffect(() => {
-    if (isInitialConfig.current) {
-      isInitialConfig.current = false;
-      return;
-    }
-    test.dispatch({ type: 'reconfigure', config });
-  }, [config, test]);
 
   useEffect(() => {
     if (
@@ -106,5 +102,10 @@ export function useTypingTestActions() {
   const setInput = useCallback((value: string) => test.dispatch({ type: 'input', value }), [test]);
   const restart = useCallback(() => test.dispatch({ type: 'restart' }), [test]);
 
-  return useMemo(() => ({ setInput, restart }), [restart, setInput]);
+  const reconfigure = useCallback(
+    (config: TestConfig) => test.dispatch({ type: 'reconfigure', config }),
+    [test],
+  );
+
+  return useMemo(() => ({ setInput, restart, reconfigure }), [reconfigure, restart, setInput]);
 }
