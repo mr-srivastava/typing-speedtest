@@ -40,20 +40,6 @@ export function getCurrentWordSpanIndex(spans: TextSpan[], cursorIndex: number):
   return lastWordIndex;
 }
 
-export type CharStatus = 'pending' | 'correct' | 'incorrect' | 'cursor';
-
-export function getCharStatus(referenceText: string, input: string, index: number): CharStatus {
-  if (index < input.length) {
-    return input[index] === referenceText[index] ? 'correct' : 'incorrect';
-  }
-
-  if (index === input.length) {
-    return 'cursor';
-  }
-
-  return 'pending';
-}
-
 export const typingSurfaceTypography =
   'text-xl md:text-2xl font-mono leading-loose tracking-wide [word-spacing:0.3em]';
 

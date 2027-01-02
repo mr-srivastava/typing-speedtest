@@ -9,10 +9,11 @@ import { AppShell } from '@/shared/layout/AppShell';
 import { Button } from '@/shared/ui/button';
 import {
   DEFAULT_TEST_CONFIG,
-  type TestConfig,
+  TIME_PRESETS,
   type TypingTestFinishedSnapshot,
 } from '@/modules/typing-test';
 import { useSession } from '@/modules/session/session-provider';
+import { loadSettings } from '@/modules/session/settings';
 import { buildTestSession } from '@/modules/metrics/build-test-session';
 import type { TestSession } from '@/modules/session/types';
 import { layoutClasses } from '@/shared/layout/layout-utils';
@@ -24,7 +25,8 @@ const StatsPanel = dynamic(() => import('@/features/metrics/StatsPanel'), { ssr:
 const TrendCards = dynamic(() => import('@/features/metrics/TrendCards'), { ssr: false });
 
 interface TestScreenProps {
-  defaultTimer?: number;
+  /** A preset only: any other length would fail the check on saved settings. */
+  defaultTimer?: (typeof TIME_PRESETS)[number];
   className?: string;
 }
 
@@ -46,20 +48,12 @@ function useDesktopViewport() {
 }
 
 interface DesktopTestScreenProps {
-  config: TestConfig;
-  onConfigChange: (config: TestConfig) => void;
   className: string;
   result: TestSession | null;
   onResultDismiss: () => void;
 }
 
-function DesktopTestScreen({
-  config,
-  onConfigChange,
-  className,
-  result,
-  onResultDismiss,
-}: DesktopTestScreenProps) {
+function DesktopTestScreen({ className, result, onResultDismiss }: DesktopTestScreenProps) {
   const { data, isReady, hasSession } = useSession();
   const { restart } = useTypingTestActions();
   const phase = useTypingTestPhase();
@@ -131,12 +125,7 @@ function DesktopTestScreen({
             dismissLabel="Restart"
           />
         ) : (
-          <TestPanel
-            config={config}
-            onConfigChange={onConfigChange}
-            onRestart={handleRestart}
-            className="w-full max-w-5xl"
-          />
+          <TestPanel onRestart={handleRestart} className="w-full max-w-5xl" />
         )}
       </div>
     </AppShell>
@@ -145,31 +134,25 @@ function DesktopTestScreen({
 
 function DesktopTypingTest({ defaultTimer = 60, className = '' }: TestScreenProps) {
   const { recordTest } = useSession();
-  const [config, setConfig] = useState<TestConfig>(() => ({
-    ...DEFAULT_TEST_CONFIG,
-    timeSeconds: defaultTimer,
-  }));
+  // Only rendered in the browser, so the saved settings can be read straight away.
+  const [initialConfig] = useState(() =>
+    loadSettings({ ...DEFAULT_TEST_CONFIG, timeSeconds: defaultTimer }),
+  );
   const [result, setResult] = useState<TestSession | null>(null);
 
   const handleFinished = useCallback(
     (snapshot: TypingTestFinishedSnapshot) => {
-      const test = buildTestSession(snapshot, config);
+      const test = buildTestSession(snapshot);
       setResult(test);
       recordTest(test);
     },
-    [recordTest, config],
+    [recordTest],
   );
   const dismissResult = useCallback(() => setResult(null), []);
 
   return (
-    <TypingTestProvider config={config} onFinished={handleFinished}>
-      <DesktopTestScreen
-        config={config}
-        onConfigChange={setConfig}
-        className={className}
-        result={result}
-        onResultDismiss={dismissResult}
-      />
+    <TypingTestProvider initialConfig={initialConfig} onFinished={handleFinished}>
+      <DesktopTestScreen className={className} result={result} onResultDismiss={dismissResult} />
     </TypingTestProvider>
   );
 }

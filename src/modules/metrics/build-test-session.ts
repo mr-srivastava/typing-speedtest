@@ -1,22 +1,19 @@
 import type { TestSession } from '@/modules/session/types';
-import type { TestConfig, TypingTestFinishedSnapshot } from '@/modules/typing-test';
-import { deriveTestInsights } from './session-insights';
+import type { TypingTestFinishedSnapshot } from '@/modules/typing-test';
+import { capChartPoints } from '@/modules/session/cap-chart-points';
 
-export function buildTestSession(
-  snapshot: TypingTestFinishedSnapshot,
-  config: TestConfig,
-): TestSession {
-  return {
+export function buildTestSession(snapshot: TypingTestFinishedSnapshot): TestSession {
+  return capChartPoints({
     ...snapshot.result,
     testDate: new Date().toISOString(),
-    config: { ...config },
+    config: { ...snapshot.config },
     counters: {
       correctChars: snapshot.correctChars,
       typedChars: snapshot.typedChars,
-      backspaces: snapshot.eventLog.filter((event) => event.type === 'backspace').length,
+      backspaces: snapshot.insights.correctionCount,
       correctWords: snapshot.correctWordCount,
       completedWords: snapshot.totalWordCount,
     },
-    insights: deriveTestInsights(snapshot.eventLog, snapshot.wpmSeries),
-  };
+    insights: snapshot.insights,
+  });
 }

@@ -1,8 +1,11 @@
+import { alignInput } from './alignment';
+
 /** Timestamped keystroke log, derived by diffing consecutive `input` values instead of raw key events. */
 
 export type TypingLogEvent =
   | { type: 'char'; t: number; char: string; expected: string; correct: boolean }
-  | { type: 'backspace'; t: number; wasCorrect: boolean };
+  /** `continued` marks the further characters removed by the same delete. */
+  | { type: 'backspace'; t: number; wasCorrect: boolean; continued?: boolean };
 
 export type TypingEventLog = TypingLogEvent[];
 
@@ -23,25 +26,26 @@ export function diffInputToEvents(
     prefixLen++;
   }
 
-  const removedCount = prevInput.length - prefixLen;
-  const added = nextInput.slice(prefixLen);
+  const previous = alignInput(referenceText, prevInput).keys;
+  const next = alignInput(referenceText, nextInput).keys;
 
-  const events: TypingLogEvent[] = [];
+  // Removed from the end backward.
+  const removed = previous
+    .slice(prefixLen)
+    .toReversed()
+    .map(({ correct }, index): TypingLogEvent => ({
+      type: 'backspace',
+      t,
+      wasCorrect: correct,
+      ...(index > 0 && { continued: true }),
+    }));
+  const added = next.slice(prefixLen).map(({ expected, correct }, index): TypingLogEvent => ({
+    type: 'char',
+    t,
+    char: nextInput[prefixLen + index],
+    expected,
+    correct,
+  }));
 
-  // Removed from the end backward: the i-th backspace removes the char that was at
-  // prevInput.length - 1 - i.
-  for (let i = 0; i < removedCount; i++) {
-    const removedIndex = prevInput.length - 1 - i;
-    const wasCorrect = prevInput[removedIndex] === referenceText[removedIndex];
-    events.push({ type: 'backspace', t, wasCorrect });
-  }
-
-  for (let i = 0; i < added.length; i++) {
-    const index = prefixLen + i;
-    const char = added[i];
-    const expected = referenceText[index] ?? '';
-    events.push({ type: 'char', t, char, expected, correct: char === expected });
-  }
-
-  return events;
+  return [...removed, ...added];
 }

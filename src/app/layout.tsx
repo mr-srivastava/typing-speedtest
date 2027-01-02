@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Epilogue, Kanit } from 'next/font/google';
+import { Epilogue } from 'next/font/google';
 import { ThemeProvider } from '@/shared/ui/theme-provider';
 import { SessionProvider } from '@/modules/session/session-provider';
 import './globals.css';
@@ -10,12 +10,6 @@ const epilogue = Epilogue({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-epilogue',
-});
-
-const kanit = Kanit({
-  subsets: ['latin'],
-  weight: ['400', '600', '700', '800'],
-  variable: '--font-kanit',
 });
 
 export const metadata: Metadata = {
@@ -34,7 +28,6 @@ export default function RootLayout({
         className={cn(
           'min-h-screen bg-background antialiased',
           epilogue.variable,
-          kanit.variable,
           epilogue.className,
         )}
       >

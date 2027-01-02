@@ -1,7 +1,7 @@
 import type { TestTiming } from './config';
 import type { TypingTestState } from './create-typing-test';
 import type { TypingTestResultInput } from './result';
-import { calculateCurrentAccuracy, calculateWpm, resolveTestElapsedSeconds } from './scoring';
+import { calculateCharacterAccuracy, calculateWpm, resolveTestElapsedSeconds } from './scoring';
 
 /**
  * Same raw counts the finished-test scorer takes, plus the score itself.
@@ -10,7 +10,7 @@ import { calculateCurrentAccuracy, calculateWpm, resolveTestElapsedSeconds } fro
 export type LiveTypingAnalytics = TestTiming &
   Pick<
     TypingTestResultInput,
-    'correctWordCount' | 'totalWordCount' | 'correctChars' | 'typedChars' | 'letterAccuracy'
+    'correctWordCount' | 'totalWordCount' | 'correctChars' | 'typedChars'
   > &
   Partial<Pick<TypingTestResultInput, 'consistency' | 'wpmSeries'>> & {
     wpm: number;
@@ -25,9 +25,15 @@ export type LiveTypingAnalytics = TestTiming &
 export function deriveLiveTypingAnalytics(state: TypingTestState): LiveTypingAnalytics {
   const timing: TestTiming =
     state.mode === 'time'
-      ? { mode: 'time', timerRemaining: state.timerRemaining, timerDuration: state.timerDuration }
+      ? {
+          mode: 'time',
+          elapsedSeconds: state.elapsedSeconds,
+          timerRemaining: state.timerRemaining,
+          timerDuration: state.timerDuration,
+        }
       : { mode: 'words', elapsedSeconds: state.elapsedSeconds };
   const seconds = resolveTestElapsedSeconds(timing);
+  const keystrokes = state.eventLog.filter((event) => event.type === 'char');
 
   return {
     ...timing,
@@ -35,10 +41,12 @@ export function deriveLiveTypingAnalytics(state: TypingTestState): LiveTypingAna
     totalWordCount: state.totalWordCount,
     correctChars: state.correctChars,
     typedChars: state.typedChars,
-    letterAccuracy: state.letterAccuracy,
     wpm: state.snapshot?.result.wpm ?? calculateWpm(state.correctChars, seconds),
     rawWpm: state.snapshot?.result.rawWpm ?? calculateWpm(state.typedChars, seconds),
-    accuracy: calculateCurrentAccuracy(state.correctWordCount, state.totalWordCount),
+    accuracy: calculateCharacterAccuracy(
+      keystrokes.filter((event) => event.correct).length,
+      keystrokes.length,
+    ),
     consistency: state.snapshot?.consistency,
     wpmSeries: state.snapshot?.wpmSeries,
   };

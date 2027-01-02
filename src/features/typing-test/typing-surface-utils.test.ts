@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  getCharStatus,
-  getCurrentWordSpanIndex,
-  parseReferenceSpans,
-} from './typing-surface-utils';
+import { getCurrentWordSpanIndex, parseReferenceSpans } from './typing-surface-utils';
 
 describe('typing-surface-utils', () => {
   it('parses words and preserves spaces', () => {
@@ -22,13 +18,5 @@ describe('typing-surface-utils', () => {
     expect(getCurrentWordSpanIndex(spans, 0)).toBe(0);
     expect(getCurrentWordSpanIndex(spans, 2)).toBe(0);
     expect(getCurrentWordSpanIndex(spans, 3)).toBe(2);
-  });
-
-  it('classifies character status', () => {
-    const reference = 'ab';
-    expect(getCharStatus(reference, 'a', 0)).toBe('correct');
-    expect(getCharStatus(reference, 'ax', 1)).toBe('incorrect');
-    expect(getCharStatus(reference, 'a', 1)).toBe('cursor');
-    expect(getCharStatus(reference, 'a', 2)).toBe('pending');
   });
 });

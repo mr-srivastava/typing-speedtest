@@ -1,42 +1,41 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import TestToolbar from '@/features/typing-test/TestToolbar';
 import TestSettingsBar from '@/features/typing-test/TestSettingsBar';
 import TypingSurface from '@/features/typing-test/TypingSurface';
-import {
-  calculateCharacterAccuracy,
-  deriveLiveTypingAnalytics,
-  type TestConfig,
-} from '@/modules/typing-test';
+import { saveSettings } from '@/modules/session/settings';
+import { deriveLiveTypingAnalytics, type TestConfig } from '@/modules/typing-test';
 import { cn } from '@/shared/lib/cn';
 import { EmptyTypeTray } from '@/shared/ui/illustrations';
 import { useTypingTestActions, useTypingTestState } from './typing-test-react';
 
 interface TestPanelProps {
-  config: TestConfig;
-  onConfigChange: (next: TestConfig) => void;
   onRestart: () => void;
   className?: string;
 }
 
-const TestPanel: React.FC<TestPanelProps> = ({
-  config,
-  onConfigChange,
-  onRestart,
-  className = '',
-}) => {
+const TestPanel: React.FC<TestPanelProps> = ({ onRestart, className = '' }) => {
   const state = useTypingTestState();
   const analytics = deriveLiveTypingAnalytics(state);
-  const { setInput } = useTypingTestActions();
+  const { setInput, reconfigure } = useTypingTestActions();
+  const { config } = state;
+  const changeConfig = useCallback(
+    (next: TestConfig) => {
+      saveSettings(next);
+      reconfigure(next);
+    },
+    [reconfigure],
+  );
   const started = state.phase === 'active' || state.phase === 'finished';
   const finished = state.phase === 'finished';
-  const timer = state.mode === 'time' ? state.timerRemaining : state.elapsedSeconds;
-  const timerDuration = state.mode === 'time' ? state.timerDuration : state.elapsedSeconds;
+  const elapsed = Math.floor(state.elapsedSeconds);
+  const timer = state.mode === 'time' ? state.timerRemaining : elapsed;
+  const timerDuration = state.mode === 'time' ? state.timerDuration : elapsed;
 
   return (
     <div className={cn('flex w-full flex-col gap-1', className)}>
       <TestSettingsBar
         config={config}
-        onConfigChange={onConfigChange}
+        onConfigChange={changeConfig}
         disabled={started}
         className="mb-6"
       />
@@ -48,7 +47,7 @@ const TestPanel: React.FC<TestPanelProps> = ({
         phase={state.phase}
         onRestart={onRestart}
         wpm={analytics.wpm}
-        accuracy={calculateCharacterAccuracy(analytics.correctChars, analytics.typedChars)}
+        accuracy={analytics.accuracy}
         correctWords={state.correctWordCount}
       />
       {state.phase === 'error' ? (

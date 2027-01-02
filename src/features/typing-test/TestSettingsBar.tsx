@@ -91,12 +91,12 @@ function TabItem({ active, disabled, onClick, icon: Icon, children }: TabItemPro
   );
 }
 
-const TestSettingsBar: React.FC<TestSettingsBarProps> = ({
+function TestSettingsBar({
   config,
   onConfigChange,
   disabled,
   className = '',
-}) => {
+}: TestSettingsBarProps) {
   const valuePresets = config.mode === 'time' ? TIME_PRESETS : WORD_COUNT_PRESETS;
   const currentValue = config.mode === 'time' ? config.timeSeconds : config.wordCount;
 
@@ -195,6 +195,7 @@ const TestSettingsBar: React.FC<TestSettingsBarProps> = ({
       </DropdownMenu>
     </div>
   );
-};
+}
 
-export default TestSettingsBar;
+// Typing re-renders the panel around it; the settings do not change while it does.
+export default React.memo(TestSettingsBar);

@@ -41,8 +41,8 @@ describe('diffInputToEvents', () => {
     const events = diffInputToEvents('hello', 'he', REF, 300);
     expect(events).toEqual([
       { type: 'backspace', t: 300, wasCorrect: true },
-      { type: 'backspace', t: 300, wasCorrect: true },
-      { type: 'backspace', t: 300, wasCorrect: true },
+      { type: 'backspace', t: 300, wasCorrect: true, continued: true },
+      { type: 'backspace', t: 300, wasCorrect: true, continued: true },
     ]);
   });
 
@@ -51,7 +51,7 @@ describe('diffInputToEvents', () => {
     // common prefix "hel"; "lo" removed, "p" added
     expect(events).toEqual([
       { type: 'backspace', t: 400, wasCorrect: true },
-      { type: 'backspace', t: 400, wasCorrect: true },
+      { type: 'backspace', t: 400, wasCorrect: true, continued: true },
       { type: 'char', t: 400, char: 'p', expected: 'l', correct: false },
     ]);
   });
