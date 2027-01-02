@@ -1,84 +1,63 @@
 # Octane Type
 
-Octane Type is a browser-based typing test for physical keyboards. Take a test
-at [octane-type.vercel.app](https://octane-type.vercel.app/). You don't need to
-clone this repository or run the project locally.
+**A typing test that tells you what to practice next.**
 
-## About
+[**Take a test →**](https://octane-type.vercel.app/)
 
-Open the site on a desktop or laptop with a physical keyboard, then type the
-displayed passage. The 60-second countdown starts with your first keystroke.
-When the test ends, you get your words per minute (WPM), accuracy, and a
-letter-by-letter view of your results.
+No account and nothing to install. Open it on a laptop or desktop and start
+typing. The clock starts on your first key.
 
-Your cumulative results stay in that browser on that device.
+## Pick your test
 
-## Features
+- **Timed:** 15, 30, 60 or 120 seconds. The words keep coming until time is up.
+- **Word count:** 10, 25, 50 or 100 words.
+- **Extras:** add punctuation, numbers or both.
 
-The test keeps the interface simple and focuses on the essentials.
+Your choices are remembered for next time.
 
-- Type what you see and get immediate feedback on each character
-- See WPM, accuracy, and letter-level accuracy when the test ends
-- Keep cumulative stats in local browser storage
-- Switch between light and dark themes
+## Typing that forgives a slip
 
-## Device support
+Forget a space and the test picks up where you are, so one slip doesn't turn the
+rest of the line red. Wrong characters are marked as you go, and you can
+backspace to fix them. Press <kbd>Esc</kbd> for a fresh passage at any point.
 
-Use a desktop or laptop with a physical keyboard. On smaller screens, you can
-see your local progress summary, but you can't take a test or view the detailed
-analytics.
+You see your speed, accuracy and word count while you type.
 
-## Develop locally
+## Results you can act on
 
-Only set up the project locally if you're contributing or running it from
-source. It requires Node.js 24 and pnpm 11.
+- **Speed and accuracy**, charted second by second.
+- **Honest accuracy.** A typo counts even if you fix it.
+- **Where the time went:** raw speed, what mistakes cost you, and how steady your
+  pace was.
+- **A next focus**, such as a key you keep missing or a pace that drops near the
+  end.
+- **Accuracy by key**, shown on a keyboard with your most common slip for each.
 
-1. Install dependencies:
+## Watch yourself improve
 
-   ```bash
-   pnpm install
-   ```
+Your results are compared with your own average for the same settings, not with
+anyone else's. After three earlier tests, each number is colored by whether you
+matched it, came close or fell short.
 
-2. Start the development server:
+The stats view charts your last 30 tests, lists your most common mistakes and
+keeps a count of every test and the time you've practiced. You can filter by
+timed, word count, punctuation or numbers.
 
-   ```bash
-   pnpm dev
-   ```
+## Yours, on your device
 
-3. Open [localhost:3000](http://localhost:3000) in your browser.
+Your history stays in your browser. There is no sign-up and no leaderboard. It
+also means your results don't follow you to another browser or device, and
+clearing site data removes them.
 
-## Development commands
+Light and dark themes are both included.
 
-Use these commands when working on the project locally.
+## Made for real keyboards
 
-| Command             | Description                             |
-| ------------------- | --------------------------------------- |
-| `pnpm dev`          | Start the development server            |
-| `pnpm build`        | Create a production build               |
-| `pnpm start`        | Serve the production build              |
-| `pnpm test`         | Run unit tests                          |
-| `pnpm test:watch`   | Run unit tests in watch mode            |
-| `pnpm typecheck`    | Run the TypeScript type check           |
-| `pnpm lint`         | Lint the project with oxlint            |
-| `pnpm lint:fix`     | Lint and fix supported issues           |
-| `pnpm format`       | Format the project with oxfmt           |
-| `pnpm format:check` | Check formatting without changing files |
+The test needs a physical keyboard and a screen at least tablet width. On a
+phone you can check the progress saved on that phone, but you can't take a test.
 
-## Feedback and contributions
+## Found a bug or have an idea?
 
-Found a bug or have an idea for Octane Type? [Open an
-issue](https://github.com/mr-srivastava/typing-speedtest/issues). To contribute
-code, follow the local setup steps above and include the relevant checks with
-your change.
-
-## Project structure
-
-The app keeps routes, screen-level UI, and domain logic in separate layers.
-
-```text
-src/
-├── app/       # Next.js routes
-├── features/  # Screen-level UI composition
-├── modules/   # Typing test, session, and metrics logic
-└── shared/    # Reusable UI and utilities
-```
+[Open an issue](https://github.com/mr-srivastava/typing-speedtest/issues). If you
+want to run the app yourself or change the code, start with
+[CONTRIBUTING.md](CONTRIBUTING.md).
