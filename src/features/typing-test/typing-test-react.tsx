@@ -43,7 +43,6 @@ export function TypingTestProvider({
       autoStart: false,
     }),
   );
-  const state = useSyncExternalStore(test.subscribe, test.getState, test.getState);
   const onFinishedRef = useRef(onFinished);
   const reportedSnapshot = useRef<TypingTestFinishedSnapshot | null>(null);
 
@@ -62,17 +61,18 @@ export function TypingTestProvider({
     };
   }, [test]);
 
+  // Subscribing here, not reading state, keeps the provider from re-rendering on every keystroke.
   useEffect(() => {
-    if (
-      state.phase !== 'finished' ||
-      !state.snapshot ||
-      reportedSnapshot.current === state.snapshot
-    ) {
-      return;
-    }
-    reportedSnapshot.current = state.snapshot;
-    onFinishedRef.current?.(state.snapshot);
-  }, [state.phase, state.snapshot]);
+    const unsubscribe = test.subscribe(() => {
+      const { phase, snapshot } = test.getState();
+      if (phase !== 'finished' || !snapshot || reportedSnapshot.current === snapshot) return;
+      reportedSnapshot.current = snapshot;
+      onFinishedRef.current?.(snapshot);
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, [test]);
 
   return <TypingTestContext.Provider value={test}>{children}</TypingTestContext.Provider>;
 }

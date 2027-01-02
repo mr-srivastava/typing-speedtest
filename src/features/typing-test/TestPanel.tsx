@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import TestToolbar from '@/features/typing-test/TestToolbar';
 import TestSettingsBar from '@/features/typing-test/TestSettingsBar';
 import TypingSurface from '@/features/typing-test/TypingSurface';
@@ -18,10 +18,13 @@ const TestPanel: React.FC<TestPanelProps> = ({ onRestart, className = '' }) => {
   const analytics = deriveLiveTypingAnalytics(state);
   const { setInput, reconfigure } = useTypingTestActions();
   const { config } = state;
-  const changeConfig = (next: TestConfig) => {
-    saveSettings(next);
-    reconfigure(next);
-  };
+  const changeConfig = useCallback(
+    (next: TestConfig) => {
+      saveSettings(next);
+      reconfigure(next);
+    },
+    [reconfigure],
+  );
   const started = state.phase === 'active' || state.phase === 'finished';
   const finished = state.phase === 'finished';
   const elapsed = Math.floor(state.elapsedSeconds);
